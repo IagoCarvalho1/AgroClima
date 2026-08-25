@@ -1,0 +1,22 @@
+[project]
+name = "agroclima"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Iago Carvalho", email = "iago.carvalho015@gmail.com" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "load-dotenv>=0.1.0",
+    "python-dotenv>=1.0.0",
+    "requests>=2.31.0",
+    "twilio>=8.0.0",
+]
+
+[project.scripts]
+agroclima = "agroclima:main"
+
+[build-system]
+requires = ["uv_build>=0.12.5,<0.13.0"]
+build-backend = "uv_build"

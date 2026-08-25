@@ -1,0 +1,108 @@
+2026-08-25 13:34:28,899 [INFO] (RPA_AgroClima) === INICIALIZANDO MONITORAMENTO AGROCLIMÁTICO DIÁRIO ===
+2026-08-25 13:34:28,900 [INFO] (agrimonitor.weather_service) Requisitando dados climáticos de Open-Meteo (Lat: -15.9862, Lon: -47.4326)...
+2026-08-25 13:34:30,921 [INFO] (RPA_AgroClima) 
+--- RESUMO DO BOLETIM GERADO ---
+🌾 *BOLETIM AGROCLIMÁTICO DIÁRIO* 🌾
+📍 *Local:* Fazenda PAD-DF (Brasília)
+🕒 *Emitido em:* 25/08/2026 às 13:34
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📅 *Previsão para 25/08 (Tuesday):*
+  🌡️ Temp: Min 20.2°C | Máx 30.9°C
+  🌧️ Precipitação: 0.0 mm (Prob: 39%)
+  💨 Vento Máx: 16.7 km/h
+  ✅ *Condições operacionais favoráveis.*
+
+📅 *Previsão para 26/08 (Wednesday):*
+  🌡️ Temp: Min 20.7°C | Máx 32.3°C
+  🌧️ Precipitação: 0.0 mm (Prob: 25%)
+  💨 Vento Máx: 19.7 km/h
+  ✅ *Condições operacionais favoráveis.*
+
+📅 *Previsão para 27/08 (Thursday):*
+  🌡️ Temp: Min 18.8°C | Máx 31.6°C
+  🌧️ Precipitação: 0.0 mm (Prob: 16%)
+  💨 Vento Máx: 20.4 km/h
+
+  🚨 *AVISOS AO GERENTE DE CAMPO:*
+   • 💨 ALERTA DE DERIVA DE VENTO: Rajadas de até 20.4 km/h (Limite: 20.0 km/h). Inadequado para pulverização de defensivos agrícolas (risco de deriva).
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🤖 _RPA AgroClima - Sistema Automatizado de Decisão de Campo_
+
+2026-08-25 13:34:30,932 [INFO] (agrimonitor.notifier) Disparo de e-mail desabilitado nas configurações.
+2026-08-25 13:34:30,932 [INFO] (agrimonitor.notifier) Disparo de WhatsApp desabilitado nas configurações.
+2026-08-25 13:34:30,933 [INFO] (RPA_AgroClima) === PROCESSO RPA FINALIZADO COM SUCESSO ===
+2026-08-25 13:34:49,833 [INFO] (RPA_AgroClima) === INICIALIZANDO MONITORAMENTO AGROCLIMÁTICO DIÁRIO ===
+2026-08-25 13:34:49,834 [INFO] (agrimonitor.weather_service) Requisitando dados climáticos de Open-Meteo (Lat: -15.9862, Lon: -47.4326)...
+2026-08-25 13:34:51,784 [INFO] (RPA_AgroClima) 
+--- RESUMO DO BOLETIM GERADO ---
+🌾 *BOLETIM AGROCLIMÁTICO DIÁRIO* 🌾
+📍 *Local:* Fazenda PAD-DF (Brasília)
+🕒 *Emitido em:* 25/08/2026 às 13:34
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📅 *Previsão para 25/08 (Tuesday):*
+  🌡️ Temp: Min 20.2°C | Máx 30.9°C
+  🌧️ Precipitação: 0.0 mm (Prob: 39%)
+  💨 Vento Máx: 16.7 km/h
+  ✅ *Condições operacionais favoráveis.*
+
+📅 *Previsão para 26/08 (Wednesday):*
+  🌡️ Temp: Min 20.7°C | Máx 32.3°C
+  🌧️ Precipitação: 0.0 mm (Prob: 25%)
+  💨 Vento Máx: 19.7 km/h
+  ✅ *Condições operacionais favoráveis.*
+
+📅 *Previsão para 27/08 (Thursday):*
+  🌡️ Temp: Min 18.8°C | Máx 31.6°C
+  🌧️ Precipitação: 0.0 mm (Prob: 16%)
+  💨 Vento Máx: 20.4 km/h
+
+  🚨 *AVISOS AO GERENTE DE CAMPO:*
+   • 💨 ALERTA DE DERIVA DE VENTO: Rajadas de até 20.4 km/h (Limite: 20.0 km/h). Inadequado para pulverização de defensivos agrícolas (risco de deriva).
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🤖 _RPA AgroClima - Sistema Automatizado de Decisão de Campo_
+
+2026-08-25 13:34:51,784 [INFO] (agrimonitor.notifier) Disparo de e-mail desabilitado nas configurações.
+2026-08-25 13:34:51,785 [INFO] (agrimonitor.notifier) Disparo de WhatsApp desabilitado nas configurações.
+2026-08-25 13:34:51,785 [INFO] (RPA_AgroClima) === PROCESSO RPA FINALIZADO COM SUCESSO ===
+2026-08-25 13:44:22,840 [INFO] (RPA_AgroClima) === INICIALIZANDO MONITORAMENTO AGROCLIMÁTICO DIÁRIO ===
+2026-08-25 13:44:33,333 [INFO] (agrimonitor.weather_service) Requisitando dados climáticos de Open-Meteo (Lat: -15.9862, Lon: -47.4326)...
+2026-08-25 13:45:19,414 [INFO] (RPA_AgroClima) 
+--- RESUMO DO BOLETIM GERADO ---
+🌾 *BOLETIM AGROCLIMÁTICO DIÁRIO* 🌾
+📍 *Local:* Fazenda PAD-DF (Brasília)
+🕒 *Emitido em:* 25/08/2026 às 13:44
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📅 *Previsão para 25/08 (Tuesday):*
+  🌡️ Temp: Min 20.2°C | Máx 30.9°C
+  🌧️ Precipitação: 0.0 mm (Prob: 39%)
+  💨 Vento Máx: 16.7 km/h
+  ✅ *Condições operacionais favoráveis.*
+
+📅 *Previsão para 26/08 (Wednesday):*
+  🌡️ Temp: Min 20.7°C | Máx 32.3°C
+  🌧️ Precipitação: 0.0 mm (Prob: 25%)
+  💨 Vento Máx: 19.7 km/h
+  ✅ *Condições operacionais favoráveis.*
+
+📅 *Previsão para 27/08 (Thursday):*
+  🌡️ Temp: Min 18.8°C | Máx 31.6°C
+  🌧️ Precipitação: 0.0 mm (Prob: 16%)
+  💨 Vento Máx: 20.4 km/h
+
+  🚨 *AVISOS AO GERENTE DE CAMPO:*
+   • 💨 ALERTA DE DERIVA DE VENTO: Rajadas de até 20.4 km/h (Limite: 20.0 km/h). Inadequado para pulverização de defensivos agrícolas (risco de deriva).
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🤖 _RPA AgroClima - Sistema Automatizado de Decisão de Campo_
+
+2026-08-25 13:45:24,911 [INFO] (agrimonitor.notifier) Disparo de e-mail desabilitado nas configurações.
+2026-08-25 13:45:52,739 [INFO] (agrimonitor.notifier) Disparo de WhatsApp desabilitado nas configurações.
+2026-08-25 13:45:55,854 [INFO] (RPA_AgroClima) === PROCESSO RPA FINALIZADO COM SUCESSO ===
