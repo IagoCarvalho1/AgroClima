@@ -42,5 +42,10 @@ class AppConfig:
     twilio_from: str = os.getenv("TWILIO_WHATSAPP_FROM", "")
     whatsapp_recipient: str = os.getenv("WHATSAPP_RECIPIENT", "")
 
+    # Configuração de Telegram
+    telegram_enabled: bool = os.getenv("TELEGRAM_ENABLED", "False").lower() in ("true", "1", "yes")
+    telegram_bot_token: str = os.getenv("TELEGRAM_BOT_TOKEN", "")
+    telegram_chat_id: str = os.getenv("TELEGRAM_CHAT_ID", "")
+
 
 CONFIG = AppConfig()

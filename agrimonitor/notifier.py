@@ -7,6 +7,8 @@ import smtplib
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 
+import requests
+
 # pyrefly: ignore [missing-import]
 from .config import CONFIG
 # pyrefly: ignore [missing-import]
@@ -74,4 +76,40 @@ class Notifier:
             return True
         except Exception as e:
             logger.error("Erro no envio do WhatsApp via Twilio: %s", e, exc_info=True)
+            return False
+
+    @staticmethod
+    def send_telegram(message: str, parse_mode: str = "Markdown") -> bool:
+        """Dispara mensagem para um usuário ou grupo do Telegram via Bot API."""
+        if not CONFIG.telegram_enabled:
+            logger.info("Disparo de Telegram desabilitado nas configurações.")
+            return False
+
+        if not (CONFIG.telegram_bot_token and CONFIG.telegram_chat_id):
+            logger.warning("Token do Bot ou Chat ID do Telegram não configurados. Telegram não enviado.")
+            return False
+
+        url = f"https://api.telegram.org/bot{CONFIG.telegram_bot_token}/sendMessage"
+        payload = {
+            "chat_id": CONFIG.telegram_chat_id,
+            "text": message,
+            "parse_mode": parse_mode,
+        }
+
+        try:
+            response = requests.post(url, json=payload, timeout=20)
+            data = response.json()
+
+            if response.status_code == 200 and data.get("ok"):
+                logger.info("Telegram enviado com sucesso para chat %s!", CONFIG.telegram_chat_id)
+                return True
+            else:
+                logger.error(
+                    "Falha ao enviar mensagem no Telegram (status %s): %s",
+                    response.status_code,
+                    data.get("description", response.text),
+                )
+                return False
+        except Exception as e:
+            logger.error("Erro no envio de mensagem via Telegram: %s", e, exc_info=True)
             return False

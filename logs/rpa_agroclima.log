@@ -106,3 +106,317 @@
 2026-08-25 13:45:24,911 [INFO] (agrimonitor.notifier) Disparo de e-mail desabilitado nas configurações.
 2026-08-25 13:45:52,739 [INFO] (agrimonitor.notifier) Disparo de WhatsApp desabilitado nas configurações.
 2026-08-25 13:45:55,854 [INFO] (RPA_AgroClima) === PROCESSO RPA FINALIZADO COM SUCESSO ===
+2026-08-26 09:20:33,078 [INFO] (RPA_AgroClima) === INICIALIZANDO MONITORAMENTO AGROCLIMÁTICO DIÁRIO ===
+2026-08-26 09:20:33,082 [INFO] (agrimonitor.weather_service) Requisitando dados climáticos de Open-Meteo (Lat: -15.9862, Lon: -47.4326)...
+2026-08-26 09:20:36,940 [INFO] (RPA_AgroClima) 
+--- RESUMO DO BOLETIM GERADO ---
+🌾 *BOLETIM AGROCLIMÁTICO DIÁRIO* 🌾
+📍 *Local:* Fazenda PAD-DF (Brasília)
+🕒 *Emitido em:* 26/08/2026 às 09:20
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📅 *Previsão para 26/08 (Wednesday):*
+  🌡️ Temp: Min 20.6°C | Máx 31.0°C
+  🌧️ Precipitação: 1.0 mm (Prob: 47%)
+  💨 Vento Máx: 19.5 km/h
+  ✅ *Condições operacionais favoráveis.*
+
+📅 *Previsão para 27/08 (Thursday):*
+  🌡️ Temp: Min 17.5°C | Máx 29.8°C
+  🌧️ Precipitação: 0.3 mm (Prob: 22%)
+  💨 Vento Máx: 19.4 km/h
+  ✅ *Condições operacionais favoráveis.*
+
+📅 *Previsão para 28/08 (Friday):*
+  🌡️ Temp: Min 19.0°C | Máx 32.0°C
+  🌧️ Precipitação: 0.0 mm (Prob: 0%)
+  💨 Vento Máx: 17.4 km/h
+  ✅ *Condições operacionais favoráveis.*
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🤖 _RPA AgroClima - Sistema Automatizado de Decisão de Campo_
+
+2026-08-26 09:20:36,943 [INFO] (agrimonitor.notifier) Disparo de e-mail desabilitado nas configurações.
+2026-08-26 09:20:36,943 [INFO] (agrimonitor.notifier) Disparo de WhatsApp desabilitado nas configurações.
+2026-08-26 09:20:36,946 [INFO] (RPA_AgroClima) === PROCESSO RPA FINALIZADO COM SUCESSO ===
+2026-08-26 09:55:14,646 [INFO] (RPA_AgroClima) === INICIALIZANDO MONITORAMENTO AGROCLIMÁTICO DIÁRIO ===
+2026-08-26 09:55:14,647 [INFO] (agrimonitor.weather_service) Requisitando dados climáticos de Open-Meteo (Lat: -15.9862, Lon: -47.4326)...
+2026-08-26 09:55:16,456 [INFO] (RPA_AgroClima) 
+--- RESUMO DO BOLETIM GERADO ---
+🌾 *BOLETIM AGROCLIMÁTICO DIÁRIO* 🌾
+📍 *Local:* Fazenda PAD-DF (Brasília)
+🕒 *Emitido em:* 26/08/2026 às 09:55
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📅 *Previsão para 26/08 (Wednesday):*
+  🌡️ Temp: Min 20.6°C | Máx 31.0°C
+  🌧️ Precipitação: 1.0 mm (Prob: 47%)
+  💨 Vento Máx: 18.9 km/h
+  ✅ *Condições operacionais favoráveis.*
+
+📅 *Previsão para 27/08 (Thursday):*
+  🌡️ Temp: Min 17.5°C | Máx 29.8°C
+  🌧️ Precipitação: 0.3 mm (Prob: 22%)
+  💨 Vento Máx: 18.8 km/h
+  ✅ *Condições operacionais favoráveis.*
+
+📅 *Previsão para 28/08 (Friday):*
+  🌡️ Temp: Min 19.0°C | Máx 32.0°C
+  🌧️ Precipitação: 0.0 mm (Prob: 0%)
+  💨 Vento Máx: 17.1 km/h
+  ✅ *Condições operacionais favoráveis.*
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🤖 _RPA AgroClima - Sistema Automatizado de Decisão de Campo_
+
+2026-08-26 09:55:16,457 [INFO] (agrimonitor.notifier) Disparo de e-mail desabilitado nas configurações.
+2026-08-26 09:55:16,458 [INFO] (agrimonitor.notifier) Disparo de WhatsApp desabilitado nas configurações.
+2026-08-26 09:55:16,458 [INFO] (agrimonitor.notifier) Disparo de Telegram desabilitado nas configurações.
+2026-08-26 09:55:16,458 [INFO] (RPA_AgroClima) === PROCESSO RPA FINALIZADO COM SUCESSO ===
+2026-08-26 10:05:36,114 [INFO] (RPA_AgroClima) === INICIALIZANDO MONITORAMENTO AGROCLIMÁTICO DIÁRIO ===
+2026-08-26 10:05:36,114 [INFO] (agrimonitor.weather_service) Requisitando dados climáticos de Open-Meteo (Lat: -15.9862, Lon: -47.4326)...
+2026-08-26 10:05:37,962 [INFO] (RPA_AgroClima) 
+--- RESUMO DO BOLETIM GERADO ---
+🌾 *BOLETIM AGROCLIMÁTICO DIÁRIO* 🌾
+📍 *Local:* Fazenda PAD-DF (Brasília)
+🕒 *Emitido em:* 26/08/2026 às 10:05
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📅 *Previsão para 26/08 (Wednesday):*
+  🌡️ Temp: Min 20.6°C | Máx 31.0°C
+  🌧️ Precipitação: 1.0 mm (Prob: 47%)
+  💨 Vento Máx: 18.9 km/h
+  ✅ *Condições operacionais favoráveis.*
+
+📅 *Previsão para 27/08 (Thursday):*
+  🌡️ Temp: Min 17.5°C | Máx 29.8°C
+  🌧️ Precipitação: 0.3 mm (Prob: 22%)
+  💨 Vento Máx: 18.8 km/h
+  ✅ *Condições operacionais favoráveis.*
+
+📅 *Previsão para 28/08 (Friday):*
+  🌡️ Temp: Min 19.0°C | Máx 32.0°C
+  🌧️ Precipitação: 0.0 mm (Prob: 0%)
+  💨 Vento Máx: 17.1 km/h
+  ✅ *Condições operacionais favoráveis.*
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🤖 _RPA AgroClima - Sistema Automatizado de Decisão de Campo_
+
+2026-08-26 10:05:37,962 [INFO] (agrimonitor.notifier) Disparo de e-mail desabilitado nas configurações.
+2026-08-26 10:05:37,962 [INFO] (agrimonitor.notifier) Disparo de WhatsApp desabilitado nas configurações.
+2026-08-26 10:05:37,965 [INFO] (agrimonitor.notifier) Disparo de Telegram desabilitado nas configurações.
+2026-08-26 10:05:37,965 [INFO] (RPA_AgroClima) === PROCESSO RPA FINALIZADO COM SUCESSO ===
+2026-08-26 10:07:08,952 [INFO] (RPA_AgroClima) === INICIALIZANDO MONITORAMENTO AGROCLIMÁTICO DIÁRIO ===
+2026-08-26 10:07:08,952 [INFO] (agrimonitor.weather_service) Requisitando dados climáticos de Open-Meteo (Lat: -15.9862, Lon: -47.4326)...
+2026-08-26 10:07:10,632 [INFO] (RPA_AgroClima) 
+--- RESUMO DO BOLETIM GERADO ---
+🌾 *BOLETIM AGROCLIMÁTICO DIÁRIO* 🌾
+📍 *Local:* Fazenda Modelo - PAD-DF
+🕒 *Emitido em:* 26/08/2026 às 10:07
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📅 *Previsão para 26/08 (Wednesday):*
+  🌡️ Temp: Min 20.6°C | Máx 31.0°C
+  🌧️ Precipitação: 1.0 mm (Prob: 47%)
+  💨 Vento Máx: 18.9 km/h
+  ✅ *Condições operacionais favoráveis.*
+
+📅 *Previsão para 27/08 (Thursday):*
+  🌡️ Temp: Min 17.5°C | Máx 29.8°C
+  🌧️ Precipitação: 0.3 mm (Prob: 22%)
+  💨 Vento Máx: 18.8 km/h
+  ✅ *Condições operacionais favoráveis.*
+
+📅 *Previsão para 28/08 (Friday):*
+  🌡️ Temp: Min 19.0°C | Máx 32.0°C
+  🌧️ Precipitação: 0.0 mm (Prob: 0%)
+  💨 Vento Máx: 17.1 km/h
+  ✅ *Condições operacionais favoráveis.*
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🤖 _RPA AgroClima - Sistema Automatizado de Decisão de Campo_
+
+2026-08-26 10:07:10,632 [INFO] (agrimonitor.notifier) Disparo de e-mail desabilitado nas configurações.
+2026-08-26 10:07:10,632 [INFO] (agrimonitor.notifier) Disparo de WhatsApp desabilitado nas configurações.
+2026-08-26 10:07:12,173 [ERROR] (agrimonitor.notifier) Falha ao enviar mensagem no Telegram (status 400): Bad Request: chat not found
+2026-08-26 10:07:12,175 [INFO] (RPA_AgroClima) === PROCESSO RPA FINALIZADO COM SUCESSO ===
+2026-08-26 10:07:44,534 [INFO] (RPA_AgroClima) === INICIALIZANDO MONITORAMENTO AGROCLIMÁTICO DIÁRIO ===
+2026-08-26 10:07:44,534 [INFO] (agrimonitor.weather_service) Requisitando dados climáticos de Open-Meteo (Lat: -15.9862, Lon: -47.4326)...
+2026-08-26 10:07:46,277 [INFO] (RPA_AgroClima) 
+--- RESUMO DO BOLETIM GERADO ---
+🌾 *BOLETIM AGROCLIMÁTICO DIÁRIO* 🌾
+📍 *Local:* Fazenda Modelo - PAD-DF
+🕒 *Emitido em:* 26/08/2026 às 10:07
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📅 *Previsão para 26/08 (Wednesday):*
+  🌡️ Temp: Min 20.6°C | Máx 31.0°C
+  🌧️ Precipitação: 1.0 mm (Prob: 47%)
+  💨 Vento Máx: 18.9 km/h
+  ✅ *Condições operacionais favoráveis.*
+
+📅 *Previsão para 27/08 (Thursday):*
+  🌡️ Temp: Min 17.5°C | Máx 29.8°C
+  🌧️ Precipitação: 0.3 mm (Prob: 22%)
+  💨 Vento Máx: 18.8 km/h
+  ✅ *Condições operacionais favoráveis.*
+
+📅 *Previsão para 28/08 (Friday):*
+  🌡️ Temp: Min 19.0°C | Máx 32.0°C
+  🌧️ Precipitação: 0.0 mm (Prob: 0%)
+  💨 Vento Máx: 17.1 km/h
+  ✅ *Condições operacionais favoráveis.*
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🤖 _RPA AgroClima - Sistema Automatizado de Decisão de Campo_
+
+2026-08-26 10:07:46,277 [INFO] (agrimonitor.notifier) Disparo de e-mail desabilitado nas configurações.
+2026-08-26 10:07:46,277 [INFO] (agrimonitor.notifier) Disparo de WhatsApp desabilitado nas configurações.
+2026-08-26 10:07:47,821 [ERROR] (agrimonitor.notifier) Falha ao enviar mensagem no Telegram (status 400): Bad Request: chat not found
+2026-08-26 10:07:47,828 [INFO] (RPA_AgroClima) === PROCESSO RPA FINALIZADO COM SUCESSO ===
+2026-08-26 10:08:17,320 [INFO] (RPA_AgroClima) === INICIALIZANDO MONITORAMENTO AGROCLIMÁTICO DIÁRIO ===
+2026-08-26 10:08:17,323 [INFO] (agrimonitor.weather_service) Requisitando dados climáticos de Open-Meteo (Lat: -15.9862, Lon: -47.4326)...
+2026-08-26 10:08:18,777 [INFO] (RPA_AgroClima) 
+--- RESUMO DO BOLETIM GERADO ---
+🌾 *BOLETIM AGROCLIMÁTICO DIÁRIO* 🌾
+📍 *Local:* Fazenda Modelo - PAD-DF
+🕒 *Emitido em:* 26/08/2026 às 10:08
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📅 *Previsão para 26/08 (Wednesday):*
+  🌡️ Temp: Min 20.6°C | Máx 31.0°C
+  🌧️ Precipitação: 1.0 mm (Prob: 47%)
+  💨 Vento Máx: 18.9 km/h
+  ✅ *Condições operacionais favoráveis.*
+
+📅 *Previsão para 27/08 (Thursday):*
+  🌡️ Temp: Min 17.5°C | Máx 29.8°C
+  🌧️ Precipitação: 0.3 mm (Prob: 22%)
+  💨 Vento Máx: 18.8 km/h
+  ✅ *Condições operacionais favoráveis.*
+
+📅 *Previsão para 28/08 (Friday):*
+  🌡️ Temp: Min 19.0°C | Máx 32.0°C
+  🌧️ Precipitação: 0.0 mm (Prob: 0%)
+  💨 Vento Máx: 17.1 km/h
+  ✅ *Condições operacionais favoráveis.*
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🤖 _RPA AgroClima - Sistema Automatizado de Decisão de Campo_
+
+2026-08-26 10:08:18,777 [INFO] (agrimonitor.notifier) Disparo de e-mail desabilitado nas configurações.
+2026-08-26 10:08:18,780 [INFO] (agrimonitor.notifier) Disparo de WhatsApp desabilitado nas configurações.
+2026-08-26 10:08:20,416 [INFO] (agrimonitor.notifier) Telegram enviado com sucesso para chat -1004306082452!
+2026-08-26 10:08:20,419 [INFO] (RPA_AgroClima) === PROCESSO RPA FINALIZADO COM SUCESSO ===
+2026-08-26 10:08:31,227 [INFO] (RPA_AgroClima) === INICIALIZANDO MONITORAMENTO AGROCLIMÁTICO DIÁRIO ===
+2026-08-26 10:08:31,227 [INFO] (agrimonitor.weather_service) Requisitando dados climáticos de Open-Meteo (Lat: -15.9862, Lon: -47.4326)...
+2026-08-26 10:08:32,935 [INFO] (RPA_AgroClima) 
+--- RESUMO DO BOLETIM GERADO ---
+🌾 *BOLETIM AGROCLIMÁTICO DIÁRIO* 🌾
+📍 *Local:* Fazenda Modelo - PAD-DF
+🕒 *Emitido em:* 26/08/2026 às 10:08
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📅 *Previsão para 26/08 (Wednesday):*
+  🌡️ Temp: Min 20.6°C | Máx 31.0°C
+  🌧️ Precipitação: 1.0 mm (Prob: 47%)
+  💨 Vento Máx: 18.9 km/h
+  ✅ *Condições operacionais favoráveis.*
+
+📅 *Previsão para 27/08 (Thursday):*
+  🌡️ Temp: Min 17.5°C | Máx 29.8°C
+  🌧️ Precipitação: 0.3 mm (Prob: 22%)
+  💨 Vento Máx: 18.8 km/h
+  ✅ *Condições operacionais favoráveis.*
+
+📅 *Previsão para 28/08 (Friday):*
+  🌡️ Temp: Min 19.0°C | Máx 32.0°C
+  🌧️ Precipitação: 0.0 mm (Prob: 0%)
+  💨 Vento Máx: 17.1 km/h
+  ✅ *Condições operacionais favoráveis.*
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🤖 _RPA AgroClima - Sistema Automatizado de Decisão de Campo_
+
+2026-08-26 10:08:32,938 [INFO] (agrimonitor.notifier) Disparo de e-mail desabilitado nas configurações.
+2026-08-26 10:08:32,938 [INFO] (agrimonitor.notifier) Disparo de WhatsApp desabilitado nas configurações.
+2026-08-26 10:08:34,464 [INFO] (agrimonitor.notifier) Telegram enviado com sucesso para chat -1004306082452!
+2026-08-26 10:08:34,468 [INFO] (RPA_AgroClima) === PROCESSO RPA FINALIZADO COM SUCESSO ===
+2026-08-26 10:09:47,082 [INFO] (RPA_AgroClima) === INICIALIZANDO MONITORAMENTO AGROCLIMÁTICO DIÁRIO ===
+2026-08-26 10:09:47,082 [INFO] (agrimonitor.weather_service) Requisitando dados climáticos de Open-Meteo (Lat: -15.9862, Lon: -47.4326)...
+2026-08-26 10:09:48,777 [INFO] (RPA_AgroClima) 
+--- RESUMO DO BOLETIM GERADO ---
+🌾 *BOLETIM AGROCLIMÁTICO DIÁRIO* 🌾
+📍 *Local:* Fazenda Modelo - PAD-DF
+🕒 *Emitido em:* 26/08/2026 às 10:09
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📅 *Previsão para 26/08 (Wednesday):*
+  🌡️ Temp: Min 20.6°C | Máx 31.0°C
+  🌧️ Precipitação: 1.0 mm (Prob: 47%)
+  💨 Vento Máx: 18.9 km/h
+  ✅ *Condições operacionais favoráveis.*
+
+📅 *Previsão para 27/08 (Thursday):*
+  🌡️ Temp: Min 17.5°C | Máx 29.8°C
+  🌧️ Precipitação: 0.3 mm (Prob: 22%)
+  💨 Vento Máx: 18.8 km/h
+  ✅ *Condições operacionais favoráveis.*
+
+📅 *Previsão para 28/08 (Friday):*
+  🌡️ Temp: Min 19.0°C | Máx 32.0°C
+  🌧️ Precipitação: 0.0 mm (Prob: 0%)
+  💨 Vento Máx: 17.1 km/h
+  ✅ *Condições operacionais favoráveis.*
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🤖 _RPA AgroClima - Sistema Automatizado de Decisão de Campo_
+
+2026-08-26 10:09:48,778 [INFO] (agrimonitor.notifier) Disparo de e-mail desabilitado nas configurações.
+2026-08-26 10:09:48,780 [INFO] (agrimonitor.notifier) Disparo de WhatsApp desabilitado nas configurações.
+2026-08-26 10:09:50,288 [INFO] (agrimonitor.notifier) Telegram enviado com sucesso para chat -1004306082452!
+2026-08-26 10:09:50,303 [INFO] (RPA_AgroClima) === PROCESSO RPA FINALIZADO COM SUCESSO ===
+2026-08-26 10:11:53,827 [INFO] (RPA_AgroClima) === INICIALIZANDO MONITORAMENTO AGROCLIMÁTICO DIÁRIO ===
+2026-08-26 10:11:53,828 [INFO] (agrimonitor.weather_service) Requisitando dados climáticos de Open-Meteo (Lat: -15.9862, Lon: -47.4326)...
+2026-08-26 10:11:55,573 [INFO] (RPA_AgroClima) 
+--- RESUMO DO BOLETIM GERADO ---
+🌾 *BOLETIM AGROCLIMÁTICO DIÁRIO* 🌾
+📍 *Local:* Fazenda Modelo - PAD-DF
+🕒 *Emitido em:* 26/08/2026 às 10:11
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📅 *Previsão para 26/08:*
+  🌡️ Temp: Min 20.6°C | Máx 31.0°C
+  🌧️ Precipitação: 1.0 mm (Prob: 47%)
+  💨 Vento Máx: 18.9 km/h
+  ✅ *Condições operacionais favoráveis.*
+
+📅 *Previsão para 27/08:*
+  🌡️ Temp: Min 17.5°C | Máx 29.8°C
+  🌧️ Precipitação: 0.3 mm (Prob: 22%)
+  💨 Vento Máx: 18.8 km/h
+  ✅ *Condições operacionais favoráveis.*
+
+📅 *Previsão para 28/08:*
+  🌡️ Temp: Min 19.0°C | Máx 32.0°C
+  🌧️ Precipitação: 0.0 mm (Prob: 0%)
+  💨 Vento Máx: 17.1 km/h
+  ✅ *Condições operacionais favoráveis.*
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🤖 _RPA AgroClima - Sistema Automatizado de Decisão de Campo_
+
+2026-08-26 10:11:55,573 [INFO] (agrimonitor.notifier) Disparo de e-mail desabilitado nas configurações.
+2026-08-26 10:11:55,573 [INFO] (agrimonitor.notifier) Disparo de WhatsApp desabilitado nas configurações.
+2026-08-26 10:11:57,259 [INFO] (agrimonitor.notifier) Telegram enviado com sucesso para chat -1004306082452!
+2026-08-26 10:11:57,263 [INFO] (RPA_AgroClima) === PROCESSO RPA FINALIZADO COM SUCESSO ===

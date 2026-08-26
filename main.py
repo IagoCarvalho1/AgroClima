@@ -60,6 +60,9 @@ def run_pipeline() -> int:
         # Envio WhatsApp
         Notifier.send_whatsapp(formatted_message)
 
+        # Envio Telegram
+        Notifier.send_telegram(formatted_message)
+
         logger.info("=== PROCESSO RPA FINALIZADO COM SUCESSO ===")
         return 0
 

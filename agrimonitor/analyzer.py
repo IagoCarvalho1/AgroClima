@@ -68,7 +68,7 @@ class AgronomicAnalyzer:
         ]
 
         for fc, al in zip(report.forecasts, report.alerts):
-            date_fmt = fc.forecast_date.strftime("%d/%m (%A)")
+            date_fmt = fc.forecast_date.strftime("%d/%m")
             lines.append(f"\n📅 *Previsão para {date_fmt}:*")
             lines.append(f"  🌡️ Temp: Min {fc.temp_min_c:.1f}°C | Máx {fc.temp_max_c:.1f}°C")
             lines.append(f"  🌧️ Precipitação: {fc.precipitation_sum_mm:.1f} mm (Prob: {fc.rain_probability_pct}%)")
