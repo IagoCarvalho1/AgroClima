@@ -1,22 +1,33 @@
 [project]
 name = "agroclima"
-version = "0.1.0"
-description = "Add your description here"
+version = "2.0.0"
+description = "Sistema inteligente de monitoramento e alertas agroclimáticos para tomada de decisão no campo"
 readme = "README.md"
 authors = [
     { name = "Iago Carvalho", email = "iago.carvalho015@gmail.com" }
 ]
-requires-python = ">=3.14"
+requires-python = ">=3.11"
 dependencies = [
-    "load-dotenv>=0.1.0",
+    "fastapi>=0.110.0",
     "python-dotenv>=1.0.0",
     "requests>=2.31.0",
     "twilio>=8.0.0",
+    "uvicorn>=0.28.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
 ]
 
 [project.scripts]
-agroclima = "agroclima:main"
+agroclima = "main:main"
 
 [build-system]
 requires = ["uv_build>=0.12.5,<0.13.0"]
 build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+pythonpath = ["."]

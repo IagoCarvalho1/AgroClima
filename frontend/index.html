@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <!-- Metadados de codificação e responsividade para dispositivos móveis -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AgroClima 2.0 — Painel de Inteligência Agroclimática</title>
+
+  <!-- Tipografia moderna 'Outfit' via Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Chart.js para renderização de gráficos em elementos <canvas> -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- ================================================================= -->
+  <!-- 🌉 CONEXÃO 1 (HTML -> CSS via Python):                            -->
+  <!-- A tag <link> solicita '/static/style.css'.                        -->
+  <!-- O servidor Python (web_api.py) intercepta '/static' e entrega      -->
+  <!-- o arquivo físico 'frontend/style.css' (Dark mode e Glassmorphism). -->
+  <!-- ================================================================= -->
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body>
+
+  <!-- ================================================================= -->
+  <!-- 🌀 SPINNER / OVERLAY DE CARREGAMENTO:                             -->
+  <!-- id="loadingOverlay": O JavaScript (app.js) liga este elemento     -->
+  <!-- (display: flex) enquanto aguarda o Python responder na API, e     -->
+  <!-- desliga (display: none) assim que os dados chegam.                -->
+  <!-- ================================================================= -->
+  <div class="loading-overlay" id="loadingOverlay">
+    <div class="spinner"></div>
+    <div style="font-weight: 600; color: #a7f3d0;">Carregando dados agroclimáticos...</div>
+  </div>
+
+  <!-- Layout Principal (Sidebar à esquerda + Main à direita) -->
+  <div class="app-container">
+
+    <!-- ================================================================= -->
+    <!-- 📍 BARRA LATERAL (SIDEBAR):                                       -->
+    <!-- Exibe a marca do sistema e a lista de fazendas monitoradas.       -->
+    <!-- ================================================================= -->
+    <aside class="sidebar">
+      <!-- Identidade Visual do Produto -->
+      <div class="brand">
+        <div class="brand-icon">🌾</div>
+        <div>
+          <div class="brand-name">AgroClima</div>
+          <span class="brand-badge">Versão 2.0 Pro</span>
+        </div>
+      </div>
+
+      <!-- Seção de Troca de Propriedades -->
+      <div>
+        <div class="section-label">Propriedades Rurais</div>
+        <!-- 🔗 CONEXÃO DOM: id="farmList"                                 -->
+        <!-- O app.js busca '/api/farms' no Python e injeta aqui dentro os  -->
+        <!-- botões (<button class="farm-btn">) de cada fazenda cadastrada.-->
+        <div class="farm-list" id="farmList"></div>
+      </div>
+
+      <!-- Rodapé da barra lateral com informações de sistema -->
+      <div class="sidebar-footer">
+        <div><strong>Status do RPA:</strong> Conectado</div>
+        <div style="margin-top: 4px; color: var(--text-muted);">Open-Meteo &copy; 2026</div>
+      </div>
+    </aside>
+
+    <!-- ================================================================= -->
+    <!-- 📊 ÁREA PRINCIPAL (MAIN CONTENT):                                 -->
+    <!-- Exibe as métricas climáticas, alertas agronômicos e gráficos.     -->
+    <!-- ================================================================= -->
+    <main class="main-content">
+
+      <!-- Topbar: Título da Fazenda Ativa e Botão de Atualização Manual -->
+      <header class="topbar">
+        <div>
+          <!-- 🔗 CONEXÃO DOM: id="displayFarmName"                        -->
+          <!-- O app.js substitui este texto pelo nome real da fazenda.   -->
+          <h1 class="page-title" id="displayFarmName">Fazenda Modelo</h1>
+
+          <!-- 🔗 CONEXÃO DOM: id="displayCoordsAndDate"                   -->
+          <!-- O app.js injeta aqui: latitude, longitude e hora da emissão.-->
+          <p class="page-subtitle" id="displayCoordsAndDate">Carregando coordenadas e data de emissão...</p>
+        </div>
+        <div class="actions">
+          <!-- 🔗 CONEXÃO DOM: id="btnRefresh"                             -->
+          <!-- O app.js escuta o clique deste botão para recarregar a API. -->
+          <button class="btn-refresh" id="btnRefresh">
+            <span>🔄</span> Atualizar Previsão
+          </button>
+        </div>
+      </header>
+
+      <!-- =============================================================== -->
+      <!-- 🎛️ GRADE DE CARDS (4 INDICADORES OPERACIONAIS DO DIA DE HOJE)   -->
+      <!-- =============================================================== -->
+      <section class="metrics-grid">
+
+        <!-- CARD 1: Classificação Geral de Risco -->
+        <div class="card">
+          <div class="metric-header">
+            <span>Classificação do Dia</span>
+            <span class="metric-icon">🚦</span>
+          </div>
+          <div class="metric-value">
+            <!-- 🔗 CONEXÃO DOM: id="generalStatusBadge"                   -->
+            <!-- O app.js altera a classe e o texto: Favorável / Atenção / Crítico -->
+            <span class="status-badge info" id="generalStatusBadge">Normal</span>
+          </div>
+          <!-- 🔗 CONEXÃO DOM: id="generalStatusSub"                       -->
+          <div class="metric-sub" id="generalStatusSub">Condições operacionais favoráveis</div>
+        </div>
+
+        <!-- CARD 2: Janela de Pulverização (Avaliação de Deriva pelo Vento) -->
+        <div class="card">
+          <div class="metric-header">
+            <span>Vento Máx. Hoje</span>
+            <span class="metric-icon">💨</span>
+          </div>
+          <!-- 🔗 CONEXÃO DOM: id="todayWindValue"                         -->
+          <!-- O app.js injeta o valor em km/h (ex: '18.5 km/h')           -->
+          <div class="metric-value" id="todayWindValue">-- km/h</div>
+          <!-- 🔗 CONEXÃO DOM: id="sprayStatusSub"                         -->
+          <!-- O app.js avisa se a pulverização é segura (<20km/h) ou arriscada -->
+          <div class="metric-sub" id="sprayStatusSub">Janela de Pulverização</div>
+        </div>
+
+        <!-- CARD 3: Precipitação e Trafegabilidade do Solo -->
+        <div class="card">
+          <div class="metric-header">
+            <span>Chuva Prevista (Hoje)</span>
+            <span class="metric-icon">🌧️</span>
+          </div>
+          <!-- 🔗 CONEXÃO DOM: id="todayRainValue"                         -->
+          <!-- O app.js injeta o acumulado em mm (ex: '12.0 mm')           -->
+          <div class="metric-value" id="todayRainValue">-- mm</div>
+          <!-- 🔗 CONEXÃO DOM: id="soilStatusSub"                          -->
+          <!-- O app.js alerta sobre atolamento de máquinas pesadas se >30mm -->
+          <div class="metric-sub" id="soilStatusSub">Trafegabilidade de máquinas</div>
+        </div>
+
+        <!-- CARD 4: Faixa Térmica (Min e Máx do Dia) -->
+        <div class="card">
+          <div class="metric-header">
+            <span>Temperatura (Min / Máx)</span>
+            <span class="metric-icon">🌡️</span>
+          </div>
+          <!-- 🔗 CONEXÃO DOM: id="todayTempValue"                         -->
+          <!-- O app.js injeta a faixa em °C (ex: '16.0°C / 29.5°C')       -->
+          <div class="metric-value" id="todayTempValue">--°C / --°C</div>
+          <div class="metric-sub">Faixa térmica das últimas 24h</div>
+        </div>
+
+      </section>
+
+      <!-- =============================================================== -->
+      <!-- ⚠️ SEÇÃO DE AVISOS OPERACIONAIS AO GERENTE DE CAMPO            -->
+      <!-- =============================================================== -->
+      <section class="alerts-section">
+        <div class="section-label">Avisos Operacionais ao Gerente de Campo</div>
+        <!-- 🔗 CONEXÃO DOM: id="alertsContainer"                          -->
+        <!-- O app.js itera sobre a lista 'alerts' gerada pelo Python e     -->
+        <!-- desenha cada caixa de aviso com cor amarela ou vermelha.       -->
+        <div class="alerts-container" id="alertsContainer"></div>
+      </section>
+
+      <!-- =============================================================== -->
+      <!-- 📈 GRÁFICOS CLIMÁTICOS INTERATIVOS (CANVAS + CHART.JS)         -->
+      <!-- =============================================================== -->
+      <section class="charts-grid">
+        <!-- Gráfico 1: Curva de Temperaturas -->
+        <div class="card chart-card">
+          <div class="metric-header">
+            <span style="font-size: 15px; font-weight: 600;">Previsão de Temperatura (°C)</span>
+            <span class="metric-icon">📈</span>
+          </div>
+          <div class="chart-wrapper">
+            <!-- 🔗 CONEXÃO DOM: id="tempChart"                            -->
+            <!-- O app.js conecta o Chart.js neste canvas para plotar       -->
+            <!-- a linha laranja (Máxima) e a linha ciano (Mínima).         -->
+            <canvas id="tempChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Gráfico 2: Volume de Chuva e Probabilidade -->
+        <div class="card chart-card">
+          <div class="metric-header">
+            <span style="font-size: 15px; font-weight: 600;">Volume de Chuva & Probabilidade</span>
+            <span class="metric-icon">💧</span>
+          </div>
+          <div class="chart-wrapper">
+            <!-- 🔗 CONEXÃO DOM: id="rainChart"                            -->
+            <!-- O app.js conecta o Chart.js neste canvas para plotar       -->
+            <!-- barras verdes (mm) e linha pontilhada azul (%).           -->
+            <canvas id="rainChart"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- =============================================================== -->
+      <!-- 📅 CARDS INDIVIDUAIS DOS PRÓXIMOS 3 DIAS                       -->
+      <!-- =============================================================== -->
+      <section>
+        <div class="section-label">Boletim Meteorológico dos Próximos 3 Dias</div>
+        <!-- 🔗 CONEXÃO DOM: id="forecastDaysGrid"                         -->
+        <!-- O app.js cria 3 cards lado a lado com os detalhes de cada dia. -->
+        <div class="forecast-cards" id="forecastDaysGrid"></div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ================================================================= -->
+  <!-- 🌉 CONEXÃO 2 (HTML -> JAVASCRIPT via Python):                     -->
+  <!-- A tag <script> solicita '/static/app.js'.                         -->
+  <!-- O web_api.py entrega o JavaScript que faz as requisições HTTP     -->
+  <!-- assíncronas (fetch) para /api/farms e /api/report e preenche os   -->
+  <!-- dados nos IDs deste HTML.                                         -->
+  <!-- ================================================================= -->
+  <script src="/static/app.js"></script>
+</body>
+
+</html>
