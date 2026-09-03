@@ -5,7 +5,7 @@
   <!-- Metadados de codificação e responsividade para dispositivos móveis -->
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AgroClima 2.0 — Painel de Inteligência Agroclimática</title>
+  <title>AgroClima 2.0 — Plataforma SaaS de Inteligência Agroclimática</title>
 
   <!-- Tipografia moderna 'Outfit' via Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15,51 +15,174 @@
   <!-- Chart.js para renderização de gráficos em elementos <canvas> -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
-  <!-- ================================================================= -->
-  <!-- 🌉 CONEXÃO 1 (HTML -> CSS via Python):                            -->
-  <!-- A tag <link> solicita '/static/style.css'.                        -->
-  <!-- O servidor Python (web_api.py) intercepta '/static' e entrega      -->
-  <!-- o arquivo físico 'frontend/style.css' (Dark mode e Glassmorphism). -->
-  <!-- ================================================================= -->
-  <link rel="stylesheet" href="/static/style.css">
+  <!-- Estilos da Aplicação (Dark Mode + Glassmorphism com cache-buster v=2.1) -->
+  <link rel="stylesheet" href="/static/style.css?v=2.1">
 </head>
 
 <body>
 
   <!-- ================================================================= -->
-  <!-- 🌀 SPINNER / OVERLAY DE CARREGAMENTO:                             -->
-  <!-- id="loadingOverlay": O JavaScript (app.js) liga este elemento     -->
-  <!-- (display: flex) enquanto aguarda o Python responder na API, e     -->
-  <!-- desliga (display: none) assim que os dados chegam.                -->
+  <!-- 🌀 SPINNER / OVERLAY DE CARREGAMENTO                              -->
+  <!-- O app.js exibe este elemento enquanto faz chamadas na API Python  -->
   <!-- ================================================================= -->
   <div class="loading-overlay" id="loadingOverlay">
     <div class="spinner"></div>
-    <div style="font-weight: 600; color: #a7f3d0;">Carregando dados agroclimáticos...</div>
+    <div style="font-weight: 600; color: #a7f3d0;" id="loadingText">Carregando inteligência agroclimática...</div>
   </div>
 
-  <!-- Layout Principal (Sidebar à esquerda + Main à direita) -->
+  <!-- ================================================================= -->
+  <!-- 🔐 MODAL DE AUTENTICAÇÃO SAAS (LOGIN / CADASTRO DE PRODUTORES)    -->
+  <!-- Exibido automaticamente se o cliente não possuir token JWT ativo  -->
+  <!-- ================================================================= -->
+  <div class="auth-overlay" id="authOverlay">
+    <div class="auth-card">
+      <!-- Cabeçalho do Card com Logotipo e Título do SaaS -->
+      <div class="auth-header">
+        <div class="brand-icon"
+          style="margin: 0 auto 12px auto; width: 54px; height: 54px; display: flex; align-items: center; justify-content: center; font-size: 32px;">
+          🌾</div>
+        <h2 style="font-size: 24px; font-weight: 700; color: #ffffff;">AgroClima 2.0 SaaS</h2>
+        <p style="font-size: 13px; color: var(--text-secondary); margin-top: 4px;" id="authSubtitle">Acesse sua conta
+          para monitorar suas propriedades</p>
+      </div>
+
+      <!-- Abas para alternar entre Login e Cadastro (Chamam switchAuthTab('login') ou switchAuthTab('register')) -->
+      <div class="auth-tabs">
+        <button class="auth-tab active" id="tabLogin" onclick="switchAuthTab('login')">Entrar</button>
+        <button class="auth-tab" id="tabRegister" onclick="switchAuthTab('register')">Criar Conta</button>
+      </div>
+
+      <!-- Caixa de Mensagem de Erro (Exibida pelo JavaScript em caso de credenciais erradas) -->
+      <div class="auth-alert" id="authAlert" style="display: none;"></div>
+
+      <!-- Formulário 1: Login de Produtores Cadastrados (Chama handleLogin(event)) -->
+      <form id="loginForm" onsubmit="handleLogin(event)">
+        <div class="form-group">
+          <label>E-mail do Produtor</label>
+          <!-- Campo preenchido com a conta de demonstração por padrão para testes rápidos -->
+          <input type="email" id="loginEmail" placeholder="exemplo@fazenda.com" required value="demo@agroclima.com">
+        </div>
+        <div class="form-group">
+          <label>Senha de Acesso</label>
+          <input type="password" id="loginPassword" placeholder="Sua senha secreta" required value="senha123">
+        </div>
+        <button type="submit" class="btn-primary" style="width: 100%; margin-top: 8px;">Acessar Plataforma ➔</button>
+        <div style="text-align: center; margin-top: 14px; font-size: 12px; color: var(--text-muted);">
+          Conta de demonstração preenchida: <strong>demo@agroclima.com</strong> / <strong>senha123</strong>
+        </div>
+      </form>
+
+      <!-- Formulário 2: Cadastro de Novos Produtores (Chama handleRegister(event)) -->
+      <form id="registerForm" onsubmit="handleRegister(event)" style="display: none;">
+        <div class="form-group">
+          <label>Nome Completo</label>
+          <input type="text" id="regName" placeholder="Ex: João da Silva" required>
+        </div>
+        <div class="form-group">
+          <label>Fazenda</label>
+          <input type="text" id="regFarm" placeholder="Ex: Fazenda Progresso" required>
+        </div>
+        <div class="form-group">
+          <label>E-mail</label>
+          <input type="email" id="regEmail" placeholder="seuemail@agro.com" required>
+        </div>
+        <div class="form-group">
+          <label>Crie uma Senha</label>
+          <input type="password" id="regPassword" placeholder="Mínimo 6 caracteres" required>
+        </div>
+        <div class="form-group">
+          <label>Escolha o seu Plano</label>
+          <select id="regPlan"
+            style="background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); color: #fff; padding: 10px; border-radius: var(--radius-sm); width: 100%; font-family: inherit;">
+            <option value="free">Produtor Start (Grátis - 1 Fazenda)</option>
+            <option value="pro" selected>Produtor Pro (R$ 99,90/mês - Até 5 Fazendas + Telegram)</option>
+            <option value="enterprise">Produtor Enterprise (R$ 199,90/mês - Até 10 Fazendas + API + Integrações) -
+              Opcional
+            </option>
+          </select>
+        </div>
+        <button type="submit" class="btn-primary" style="width: 100%; margin-top: 8px;">Criar Minha Conta ➔</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================================================================= -->
+  <!-- 🌾 MODAL PARA CADASTRAR NOVA FAZENDA                              -->
+  <!-- Aberto ao clicar no botão '+' da barra lateral                    -->
+  <!-- ================================================================= -->
+  <div class="modal-overlay" id="farmModalOverlay" style="display: none;">
+    <div class="modal-card">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <h3 style="font-size: 18px; font-weight: 700; color: #fff;">Cadastrar Nova Propriedade</h3>
+        <button onclick="closeFarmModal()"
+          style="background: none; border: none; color: var(--text-muted); font-size: 20px; cursor: pointer;">✕</button>
+      </div>
+
+      <form onsubmit="handleCreateFarm(event)">
+        <div class="form-group">
+          <label>Nome da Propriedade / Talhão</label>
+          <input type="text" id="newFarmName" placeholder="Ex: Fazenda Santa Rita - Pivô 02" required>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+          <div class="form-group">
+            <label>Latitude</label>
+            <input type="number" step="any" id="newFarmLat" placeholder="-15.9862" required>
+          </div>
+          <div class="form-group">
+            <label>Longitude</label>
+            <input type="number" step="any" id="newFarmLon" placeholder="-47.4326" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Cultura Agrícola</label>
+          <input type="text" id="newFarmCrop" placeholder="Ex: Soja, Milho, Café, Algodão" value="Soja">
+        </div>
+        <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px;">
+          <button type="button" onclick="closeFarmModal()" class="btn-secondary">Cancelar</button>
+          <button type="submit" class="btn-primary">Salvar Propriedade</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================================================================= -->
+  <!-- 🖥️ LAYOUT PRINCIPAL DA APLICAÇÃO SAAS                             -->
+  <!-- ================================================================= -->
   <div class="app-container">
 
-    <!-- ================================================================= -->
-    <!-- 📍 BARRA LATERAL (SIDEBAR):                                       -->
-    <!-- Exibe a marca do sistema e a lista de fazendas monitoradas.       -->
-    <!-- ================================================================= -->
+    <!-- =============================================================== -->
+    <!-- 📍 BARRA LATERAL (SIDEBAR): Perfil do Produtor e Lista de Fazendas-->
+    <!-- =============================================================== -->
     <aside class="sidebar">
-      <!-- Identidade Visual do Produto -->
+      <!-- Marca e Badge do Plano Atual -->
       <div class="brand">
         <div class="brand-icon">🌾</div>
         <div>
           <div class="brand-name">AgroClima</div>
-          <span class="brand-badge">Versão 2.0 Pro</span>
+          <!-- 🔗 CONEXÃO DOM: id="userPlanBadge" (Atualizado com o nome do plano contratado) -->
+          <span class="brand-badge" id="userPlanBadge">Plano Pro</span>
         </div>
       </div>
 
-      <!-- Seção de Troca de Propriedades -->
-      <div>
-        <div class="section-label">Propriedades Rurais</div>
+      <!-- Card do Perfil Logado com Botão de Logout -->
+      <div class="user-card" id="userProfileCard">
+        <!-- 🔗 CONEXÃO DOM: id="userNameDisplay" (Nome do fazendeiro) -->
+        <div style="font-size: 13px; font-weight: 600; color: #fff;" id="userNameDisplay">Carregando...</div>
+        <!-- 🔗 CONEXÃO DOM: id="userFarmsQuota" (Exibe cota: ex '2 / 5 propriedades') -->
+        <div style="font-size: 11px; color: var(--text-muted);" id="userFarmsQuota">0 / 5 propriedades</div>
+        <button onclick="handleLogout()" class="btn-logout" title="Encerrar Sessão">Sair 🚪</button>
+      </div>
+
+      <!-- Seção de Propriedades Rurais Cadastradas pelo Usuário -->
+      <div style="flex: 1; display: flex; flex-direction: column;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+          <span class="section-label" style="margin-bottom: 0;">Minhas Fazendas</span>
+          <!-- Botão '+' que abre o modal de cadastro de fazenda -->
+          <button onclick="openFarmModal()" class="btn-add-farm" title="Cadastrar nova fazenda">+</button>
+        </div>
+
         <!-- 🔗 CONEXÃO DOM: id="farmList"                                 -->
-        <!-- O app.js busca '/api/farms' no Python e injeta aqui dentro os  -->
-        <!-- botões (<button class="farm-btn">) de cada fazenda cadastrada.-->
+        <!-- O app.js desenha aqui os botões das fazendas que pertencem ao cliente logado -->
         <div class="farm-list" id="farmList"></div>
       </div>
 
@@ -70,26 +193,26 @@
       </div>
     </aside>
 
-    <!-- ================================================================= -->
-    <!-- 📊 ÁREA PRINCIPAL (MAIN CONTENT):                                 -->
-    <!-- Exibe as métricas climáticas, alertas agronômicos e gráficos.     -->
-    <!-- ================================================================= -->
+    <!-- =============================================================== -->
+    <!-- 📊 ÁREA PRINCIPAL (DASHBOARD CLIMÁTICO)                          -->
+    <!-- =============================================================== -->
     <main class="main-content">
 
-      <!-- Topbar: Título da Fazenda Ativa e Botão de Atualização Manual -->
+      <!-- Topbar: Título da Fazenda Ativa e Ações Rápidas -->
       <header class="topbar">
         <div>
-          <!-- 🔗 CONEXÃO DOM: id="displayFarmName"                        -->
-          <!-- O app.js substitui este texto pelo nome real da fazenda.   -->
+          <!-- 🔗 CONEXÃO DOM: id="displayFarmName" (Nome da fazenda ativa) -->
           <h1 class="page-title" id="displayFarmName">Fazenda Modelo</h1>
-
-          <!-- 🔗 CONEXÃO DOM: id="displayCoordsAndDate"                   -->
-          <!-- O app.js injeta aqui: latitude, longitude e hora da emissão.-->
-          <p class="page-subtitle" id="displayCoordsAndDate">Carregando coordenadas e data de emissão...</p>
+          <!-- 🔗 CONEXÃO DOM: id="displayCoordsAndDate" (Latitude/Longitude e hora de emissão) -->
+          <p class="page-subtitle" id="displayCoordsAndDate">Carregando coordenadas e dados agroclimáticos...</p>
         </div>
         <div class="actions">
-          <!-- 🔗 CONEXÃO DOM: id="btnRefresh"                             -->
-          <!-- O app.js escuta o clique deste botão para recarregar a API. -->
+          <!-- Botão de Exclusão da Fazenda Selecionada -->
+          <button class="btn-delete-farm" id="btnDeleteFarm" onclick="handleDeleteCurrentFarm()"
+            title="Excluir propriedade ativa">
+            🗑️ Excluir Fazenda
+          </button>
+          <!-- Botão de Atualização Manual da Previsão -->
           <button class="btn-refresh" id="btnRefresh">
             <span>🔄</span> Atualizar Previsão
           </button>
@@ -100,7 +223,6 @@
       <!-- 🎛️ GRADE DE CARDS (4 INDICADORES OPERACIONAIS DO DIA DE HOJE)   -->
       <!-- =============================================================== -->
       <section class="metrics-grid">
-
         <!-- CARD 1: Classificação Geral de Risco -->
         <div class="card">
           <div class="metric-header">
@@ -108,25 +230,22 @@
             <span class="metric-icon">🚦</span>
           </div>
           <div class="metric-value">
-            <!-- 🔗 CONEXÃO DOM: id="generalStatusBadge"                   -->
-            <!-- O app.js altera a classe e o texto: Favorável / Atenção / Crítico -->
+            <!-- 🔗 CONEXÃO DOM: id="generalStatusBadge" (Favorável / Atenção / Crítico) -->
             <span class="status-badge info" id="generalStatusBadge">Normal</span>
           </div>
-          <!-- 🔗 CONEXÃO DOM: id="generalStatusSub"                       -->
+          <!-- 🔗 CONEXÃO DOM: id="generalStatusSub" -->
           <div class="metric-sub" id="generalStatusSub">Condições operacionais favoráveis</div>
         </div>
 
-        <!-- CARD 2: Janela de Pulverização (Avaliação de Deriva pelo Vento) -->
+        <!-- CARD 2: Janela de Pulverização (Vento e Deriva de Defensivos) -->
         <div class="card">
           <div class="metric-header">
             <span>Vento Máx. Hoje</span>
             <span class="metric-icon">💨</span>
           </div>
-          <!-- 🔗 CONEXÃO DOM: id="todayWindValue"                         -->
-          <!-- O app.js injeta o valor em km/h (ex: '18.5 km/h')           -->
+          <!-- 🔗 CONEXÃO DOM: id="todayWindValue" (Velocidade do vento em km/h) -->
           <div class="metric-value" id="todayWindValue">-- km/h</div>
-          <!-- 🔗 CONEXÃO DOM: id="sprayStatusSub"                         -->
-          <!-- O app.js avisa se a pulverização é segura (<20km/h) ou arriscada -->
+          <!-- 🔗 CONEXÃO DOM: id="sprayStatusSub" (Aviso de janela favorável ou risco de deriva) -->
           <div class="metric-sub" id="sprayStatusSub">Janela de Pulverização</div>
         </div>
 
@@ -136,53 +255,45 @@
             <span>Chuva Prevista (Hoje)</span>
             <span class="metric-icon">🌧️</span>
           </div>
-          <!-- 🔗 CONEXÃO DOM: id="todayRainValue"                         -->
-          <!-- O app.js injeta o acumulado em mm (ex: '12.0 mm')           -->
+          <!-- 🔗 CONEXÃO DOM: id="todayRainValue" (Volume de chuva em mm) -->
           <div class="metric-value" id="todayRainValue">-- mm</div>
-          <!-- 🔗 CONEXÃO DOM: id="soilStatusSub"                          -->
-          <!-- O app.js alerta sobre atolamento de máquinas pesadas se >30mm -->
+          <!-- 🔗 CONEXÃO DOM: id="soilStatusSub" (Aviso de trânsito normal ou atolamento) -->
           <div class="metric-sub" id="soilStatusSub">Trafegabilidade de máquinas</div>
         </div>
 
-        <!-- CARD 4: Faixa Térmica (Min e Máx do Dia) -->
+        <!-- CARD 4: Faixa Térmica -->
         <div class="card">
           <div class="metric-header">
             <span>Temperatura (Min / Máx)</span>
             <span class="metric-icon">🌡️</span>
           </div>
-          <!-- 🔗 CONEXÃO DOM: id="todayTempValue"                         -->
-          <!-- O app.js injeta a faixa em °C (ex: '16.0°C / 29.5°C')       -->
+          <!-- 🔗 CONEXÃO DOM: id="todayTempValue" (Mínima e Máxima em °C) -->
           <div class="metric-value" id="todayTempValue">--°C / --°C</div>
           <div class="metric-sub">Faixa térmica das últimas 24h</div>
         </div>
-
       </section>
 
       <!-- =============================================================== -->
-      <!-- ⚠️ SEÇÃO DE AVISOS OPERACIONAIS AO GERENTE DE CAMPO            -->
+      <!-- ⚠️ AVISOS OPERACIONAIS AO GERENTE DE CAMPO                      -->
       <!-- =============================================================== -->
       <section class="alerts-section">
         <div class="section-label">Avisos Operacionais ao Gerente de Campo</div>
-        <!-- 🔗 CONEXÃO DOM: id="alertsContainer"                          -->
-        <!-- O app.js itera sobre a lista 'alerts' gerada pelo Python e     -->
-        <!-- desenha cada caixa de aviso com cor amarela ou vermelha.       -->
+        <!-- 🔗 CONEXÃO DOM: id="alertsContainer" (O app.js desenha os avisos do motor agronômico aqui) -->
         <div class="alerts-container" id="alertsContainer"></div>
       </section>
 
       <!-- =============================================================== -->
-      <!-- 📈 GRÁFICOS CLIMÁTICOS INTERATIVOS (CANVAS + CHART.JS)         -->
+      <!-- 📈 GRÁFICOS CLIMÁTICOS INTERATIVOS COM CHART.JS                -->
       <!-- =============================================================== -->
       <section class="charts-grid">
-        <!-- Gráfico 1: Curva de Temperaturas -->
+        <!-- Gráfico 1: Curva de Temperaturas Mínima e Máxima -->
         <div class="card chart-card">
           <div class="metric-header">
             <span style="font-size: 15px; font-weight: 600;">Previsão de Temperatura (°C)</span>
             <span class="metric-icon">📈</span>
           </div>
           <div class="chart-wrapper">
-            <!-- 🔗 CONEXÃO DOM: id="tempChart"                            -->
-            <!-- O app.js conecta o Chart.js neste canvas para plotar       -->
-            <!-- a linha laranja (Máxima) e a linha ciano (Mínima).         -->
+            <!-- 🔗 CONEXÃO DOM: id="tempChart" (Canvas onde o Chart.js desenha as curvas) -->
             <canvas id="tempChart"></canvas>
           </div>
         </div>
@@ -194,35 +305,26 @@
             <span class="metric-icon">💧</span>
           </div>
           <div class="chart-wrapper">
-            <!-- 🔗 CONEXÃO DOM: id="rainChart"                            -->
-            <!-- O app.js conecta o Chart.js neste canvas para plotar       -->
-            <!-- barras verdes (mm) e linha pontilhada azul (%).           -->
+            <!-- 🔗 CONEXÃO DOM: id="rainChart" (Canvas onde o Chart.js desenha barras e linha) -->
             <canvas id="rainChart"></canvas>
           </div>
         </div>
       </section>
 
       <!-- =============================================================== -->
-      <!-- 📅 CARDS INDIVIDUAIS DOS PRÓXIMOS 3 DIAS                       -->
+      <!-- 📅 CARDS DA PREVISÃO DOS PRÓXIMOS 3 DIAS                       -->
       <!-- =============================================================== -->
       <section>
         <div class="section-label">Boletim Meteorológico dos Próximos 3 Dias</div>
-        <!-- 🔗 CONEXÃO DOM: id="forecastDaysGrid"                         -->
-        <!-- O app.js cria 3 cards lado a lado com os detalhes de cada dia. -->
+        <!-- 🔗 CONEXÃO DOM: id="forecastDaysGrid" (Cards gerados dinamicamente) -->
         <div class="forecast-cards" id="forecastDaysGrid"></div>
       </section>
 
     </main>
   </div>
 
-  <!-- ================================================================= -->
-  <!-- 🌉 CONEXÃO 2 (HTML -> JAVASCRIPT via Python):                     -->
-  <!-- A tag <script> solicita '/static/app.js'.                         -->
-  <!-- O web_api.py entrega o JavaScript que faz as requisições HTTP     -->
-  <!-- assíncronas (fetch) para /api/farms e /api/report e preenche os   -->
-  <!-- dados nos IDs deste HTML.                                         -->
-  <!-- ================================================================= -->
-  <script src="/static/app.js"></script>
+  <!-- Carregamento do Script de Controle JavaScript da Aplicação com cache-buster v=2.1 -->
+  <script src="/static/app.js?v=2.1"></script>
 </body>
 
 </html>
