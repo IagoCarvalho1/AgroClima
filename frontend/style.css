@@ -1751,15 +1751,15 @@ body {
     top: 0;
     left: 0;
     bottom: 0;
-    width: 300px;
+    width: min(320px, 86vw);
     transform: translateX(-100%);
     box-shadow: none;
-    z-index: 300;
+    z-index: 500;
   }
 
   .sidebar.open {
     transform: translateX(0);
-    box-shadow: 10px 0 40px rgba(0, 0, 0, 0.8);
+    box-shadow: 10px 0 50px rgba(0, 0, 0, 0.9);
   }
 
   .sidebar-backdrop.active {
@@ -1767,11 +1767,242 @@ body {
   }
 
   .main-content {
-    padding: 80px 20px 30px 20px;
+    padding: 76px 16px 32px 16px;
     width: 100%;
   }
 
   .auth-card {
-    padding: 30px 24px;
+    padding: 30px 22px;
+    max-width: 440px;
+  }
+
+  .topbar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .actions {
+    width: 100%;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .btn-refresh, .btn-delete-farm {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .metrics-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+
+  .forecast-cards {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .modal-card {
+    padding: 24px 18px;
+    max-width: 92vw;
+  }
+
+  .toast-notification {
+    left: 16px;
+    right: 16px;
+    bottom: 16px;
+    justify-content: center;
+  }
+}
+
+/* Telas de Smartphones (<= 640px) */
+@media (max-width: 640px) {
+  .main-content {
+    padding: 72px 12px 28px 12px;
+  }
+
+  .topbar-title-row {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .page-title {
+    font-size: 22px;
+  }
+
+  .page-subtitle {
+    font-size: 11.5px;
+    line-height: 1.4;
+  }
+
+  .operations-hero-card {
+    padding: 18px 14px;
+    gap: 20px;
+    margin-bottom: 20px;
+  }
+
+  .weather-condition-hero {
+    gap: 14px;
+  }
+
+  .weather-hero-icon-wrapper {
+    width: 62px;
+    height: 62px;
+    border-radius: 16px;
+  }
+
+  .weather-hero-icon {
+    font-size: 32px;
+  }
+
+  .weather-hero-temp {
+    font-size: 34px;
+  }
+
+  .weather-hero-desc {
+    font-size: 12.5px;
+  }
+
+  /* Barra climática com toque amigável no mobile */
+  .weather-icon-strip {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    padding: 6px 8px;
+  }
+
+  .weather-icon-strip button.strip-item {
+    padding: 8px 4px;
+    font-size: 9.5px;
+  }
+
+  .strip-glyph {
+    font-size: 16px;
+  }
+
+  /* Velocímetro e Deriva */
+  .wind-gauge-panel {
+    padding: 14px 12px;
+  }
+
+  .gauge-svg {
+    max-width: 220px;
+    height: 150px;
+  }
+
+  .gauge-card-title {
+    font-size: 12px;
+  }
+
+  .spray-drift-capsule {
+    font-size: 9px;
+    padding: 3px 8px;
+  }
+
+  /* Indicadores Operacionais em tela pequena */
+  .metrics-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  .card {
+    padding: 16px;
+  }
+
+  .metric-value {
+    font-size: 24px;
+  }
+
+  .chart-card {
+    min-height: 270px;
+  }
+
+  .chart-wrapper {
+    min-height: 190px;
+  }
+
+  .gis-map-wrapper {
+    height: 180px;
+  }
+
+  .gis-map-overlay {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    font-size: 10px;
+  }
+
+  .alerts-container {
+    gap: 8px;
+  }
+
+  .alert-item {
+    padding: 12px 14px;
+    font-size: 12px;
+  }
+
+  /* Formulários e Modais Mobile */
+  .feature-modal-card {
+    padding: 20px 16px;
+  }
+
+  .feature-modal-title {
+    font-size: 17px;
+  }
+
+  .feature-modal-icon {
+    width: 42px;
+    height: 42px;
+    font-size: 24px;
+  }
+
+  .feature-box {
+    padding: 10px 12px;
+  }
+
+  .auth-overlay {
+    padding: 12px;
+  }
+
+  .auth-card {
+    padding: 24px 16px;
+    border-radius: var(--radius-md);
+  }
+
+  .auth-title {
+    font-size: 22px;
+  }
+
+  .auth-tagline {
+    font-size: 12px;
+  }
+}
+
+/* Smartphones Muito Compactos (<= 380px) */
+@media (max-width: 380px) {
+  .page-title {
+    font-size: 19px;
+  }
+
+  .weather-hero-temp {
+    font-size: 28px;
+  }
+
+  .weather-icon-strip button.strip-item span:not(.strip-glyph) {
+    display: none;
+  }
+
+  .weather-icon-strip button.strip-item {
+    padding: 8px 0;
+  }
+
+  .btn-refresh span:not(.refresh-spin) {
+    display: none;
+  }
+
+  .btn-refresh {
+    padding: 10px 14px;
   }
 }
