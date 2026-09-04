@@ -538,18 +538,42 @@ def get_thresholds() -> dict[str, Any]:
 # Entrega dos Arquivos Estáticos do Frontend (HTML, CSS, JS)
 # =====================================================================
 
-# Monta o diretório virtual /static para servir style.css e app.js
-if (FRONTEND_DIR / "index.html").exists():
-    app.mount("/static", StaticFiles(directory=str(FRONTEND_DIR)), name="static")
+import mimetypes
+
+# Garante que as extensões .js e .css sejam mapeadas corretamente no Linux/Render
+mimetypes.add_type("application/javascript", ".js")
+mimetypes.add_type("text/css", ".css")
+
+# Monta o diretório /static
+if FRONTEND_DIR.exists():
+    app.mount("/static", StaticFiles(directory=str(FRONTEND_DIR), html=False), name="static")
+
+
+@app.get("/static/style.css")
+def get_style_css() -> FileResponse:
+    """Entrega o style.css com cabeçalho explícito 'text/css'."""
+    css_path = FRONTEND_DIR / "style.css"
+    if css_path.is_file():
+        return FileResponse(str(css_path), media_type="text/css")
+    raise HTTPException(status_code=404, detail="style.css não encontrado")
+
+
+@app.get("/static/app.js")
+def get_app_js() -> FileResponse:
+    """Entrega o app.js com cabeçalho explícito 'application/javascript'."""
+    js_path = FRONTEND_DIR / "app.js"
+    if js_path.is_file():
+        return FileResponse(str(js_path), media_type="application/javascript")
+    raise HTTPException(status_code=404, detail="app.js não encontrado")
 
 
 @app.get("/")
 def serve_index() -> FileResponse:
-    """Entrega a tela principal (index.html) ao acessar a raiz http://localhost:8000/."""
+    """Entrega a tela principal (index.html) ao acessar a raiz da plataforma."""
     index_path = FRONTEND_DIR / "index.html"
-    if index_path.exists():
-        return FileResponse(str(index_path))
-    return FileResponse(status_code=404, path="")
+    if index_path.is_file():
+        return FileResponse(str(index_path), media_type="text/html")
+    raise HTTPException(status_code=404, detail="Frontend index.html não encontrado no servidor.")
 
 
 # =====================================================================
