@@ -17,6 +17,7 @@ import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
+# pyrefly: ignore [missing-import]
 from .models import DailyForecast
 
 logger = logging.getLogger(__name__)
