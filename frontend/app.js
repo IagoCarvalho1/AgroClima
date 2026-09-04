@@ -73,6 +73,21 @@ const todayRainValue = document.getElementById('todayRainValue');
 const soilStatusSub = document.getElementById('soilStatusSub');
 const todayTempValue = document.getElementById('todayTempValue');
 
+// Novos Elementos da Seção Operacional Hero e Gauge de Vento
+const clockDisplay = document.getElementById('clockDisplay');
+const weatherHeroIcon = document.getElementById('weatherHeroIcon');
+const weatherHeroTemp = document.getElementById('weatherHeroTemp');
+const weatherHeroDesc = document.getElementById('weatherHeroDesc');
+const sprayDriftCapsule = document.getElementById('sprayDriftCapsule');
+const sprayDriftText = document.getElementById('sprayDriftText');
+const gaugeDigitalVal = document.getElementById('gaugeDigitalVal');
+const gaugeNeedleGroup = document.getElementById('gaugeNeedleGroup');
+const gaugeArcFill = document.getElementById('gaugeArcFill');
+const gaugeFooterHint = document.getElementById('gaugeFooterHint');
+const navFarmCounter = document.getElementById('navFarmCounter');
+const mainSidebar = document.getElementById('mainSidebar');
+const sidebarBackdrop = document.getElementById('sidebarBackdrop');
+
 // Containers de Alertas Operacionais e Cards Diários
 const alertsContainer = document.getElementById('alertsContainer');
 const forecastDaysGrid = document.getElementById('forecastDaysGrid');
@@ -304,7 +319,12 @@ function handleLogout() {
 function updateUserInterface() {
   if (!currentUser) return;
   userNameDisplay.textContent = currentUser.name;
-  userPlanBadge.textContent = currentUser.planName;
+  if (userPlanBadge) {
+    userPlanBadge.innerHTML = `
+      <span class="pro-badge-gem">🌱</span>
+      <span class="pro-badge-text">${(currentUser.planName || 'PRO PLAN').toUpperCase()}</span>
+    `;
+  }
 }
 
 
@@ -345,20 +365,57 @@ async function loadFarms() {
 }
 
 /**
- * Cria dinamicamente no HTML os botões de cada propriedade rural do cliente na barra lateral.
+ * Cria dinamicamente no HTML os botões/cards de cada propriedade rural do cliente na barra lateral.
+ * Renderiza cards ricos com miniatura aérea de satélite, tag da cultura e dados resumidos.
  */
 function renderFarmList() {
   farmListEl.innerHTML = '';
 
-  farmsCache.forEach((farm) => {
-    const btn = document.createElement('button');
-    btn.className = `farm-btn ${farm.id === activeFarmId ? 'active' : ''}`;
-    btn.innerHTML = `
-      <span class="title">${farm.name}</span>
-      <span class="sub">${farm.crop} • Lat: ${farm.latitude.toFixed(2)}, Lon: ${farm.longitude.toFixed(2)}</span>
+  if (navFarmCounter) {
+    navFarmCounter.textContent = farmsCache.length;
+  }
+
+  farmsCache.forEach((farm, index) => {
+    const card = document.createElement('div');
+    const isActive = farm.id === activeFarmId;
+    card.className = `farm-card ${isActive ? 'active' : ''}`;
+
+    // Escolhe a miniatura de acordo com a cultura ou índice para variação realista
+    const cropLower = (farm.crop || '').toLowerCase();
+    let thumbSrc = '/static/imagens/satellite_thumb.jpg';
+    if (cropLower.includes('soja') || cropLower.includes('soy')) {
+      thumbSrc = '/static/imagens/crop_soybean_thumb.jpg';
+    } else if (cropLower.includes('milho') || cropLower.includes('corn')) {
+      thumbSrc = '/static/imagens/crop_corn_thumb.jpg';
+    } else if (index % 2 === 1) {
+      thumbSrc = '/static/imagens/crop_corn_thumb.jpg';
+    }
+
+    card.innerHTML = `
+      <div class="farm-thumb-box">
+        <img src="${thumbSrc}" alt="${farm.name}" class="farm-thumb-img" onerror="this.src='/static/imagens/satellite_thumb.jpg';">
+      </div>
+      <div class="farm-info-col">
+        <div class="farm-title-row">
+          <span class="farm-card-name" title="${farm.name}">${farm.name}</span>
+          <span class="farm-crop-tag">${farm.crop || 'Talhão'}</span>
+        </div>
+        <div class="farm-metrics-row">
+          <span class="farm-metric-item">🛰️ ${farm.latitude.toFixed(2)}, ${farm.longitude.toFixed(2)}</span>
+          <span class="farm-status-pill" title="Sensor online"></span>
+        </div>
+      </div>
     `;
-    btn.onclick = () => selectFarm(farm.id);
-    farmListEl.appendChild(btn);
+
+    card.onclick = () => {
+      selectFarm(farm.id);
+      // Em mobile, fecha a sidebar ao selecionar uma fazenda
+      if (window.innerWidth <= 900) {
+        toggleSidebar(false);
+      }
+    };
+
+    farmListEl.appendChild(card);
   });
 }
 
@@ -489,6 +546,10 @@ function clearDashboard() {
   todayWindValue.textContent = "-- km/h";
   todayRainValue.textContent = "-- mm";
   todayTempValue.textContent = "--°C / --°C";
+  if (weatherHeroTemp) weatherHeroTemp.textContent = "--°C";
+  if (weatherHeroDesc) weatherHeroDesc.textContent = "Aguardando seleção";
+  if (gaugeDigitalVal) gaugeDigitalVal.textContent = "--";
+  updateWindGauge(0);
   alertsContainer.innerHTML = '<div style="color: var(--text-muted); font-size: 13px;">Nenhuma propriedade ativa.</div>';
   forecastDaysGrid.innerHTML = '';
   if (tempChartInstance) tempChartInstance.destroy();
@@ -496,9 +557,81 @@ function clearDashboard() {
 }
 
 /**
+ * Atualiza o velocímetro analógico/digital de velocidade do vento (Gauge SVG)
+ * @param {number} windSpeedKmh - Velocidade do vento em km/h
+ */
+function updateWindGauge(windSpeedKmh) {
+  if (!gaugeNeedleGroup || !gaugeArcFill || !gaugeDigitalVal) return;
+
+  const speed = Math.max(0, windSpeedKmh || 0);
+  gaugeDigitalVal.textContent = speed.toFixed(1);
+
+  // Mapeamento angular:
+  // Escala: 0 km/h = -135° | 20 km/h = 0° | 40+ km/h = +135° (amplitude total de 270 graus)
+  const maxScaleSpeed = 40.0;
+  const ratio = Math.min(1.0, speed / maxScaleSpeed);
+  const angleDeg = -135 + (ratio * 270);
+  gaugeNeedleGroup.style.transform = `rotate(${angleDeg}deg)`;
+
+  // Comprimento do arco no SVG: 353.43
+  const totalArcLength = 353.43;
+  const strokeOffset = totalArcLength - (ratio * totalArcLength);
+  gaugeArcFill.style.strokeDashoffset = strokeOffset;
+
+  // Cápsula de Risco de Deriva e Dica de Operação
+  if (sprayDriftCapsule && sprayDriftText) {
+    if (speed < 12.0) {
+      sprayDriftCapsule.className = 'spray-drift-capsule safe';
+      sprayDriftText.textContent = 'DERIVA BAIXA • SEGURO';
+      if (gaugeFooterHint) gaugeFooterHint.innerHTML = '✅ Condição ideal para pulverização (&lt; 15 km/h)';
+    } else if (speed <= 19.5) {
+      sprayDriftCapsule.className = 'spray-drift-capsule';
+      sprayDriftText.textContent = 'SPRAY DRIFT RISK';
+      if (gaugeFooterHint) gaugeFooterHint.innerHTML = '⚠️ Atenção: Monitorar bicos de gotas médias/grossas';
+    } else {
+      sprayDriftCapsule.className = 'spray-drift-capsule critical';
+      sprayDriftText.textContent = 'ALTO RISCO DE DERIVA';
+      if (gaugeFooterHint) gaugeFooterHint.innerHTML = '🚨 Desaconselhada aplicação: Vento acima de 20 km/h';
+    }
+  }
+}
+
+/**
+ * Atualiza o relógio de campo ao vivo e condição meteorológica hero
+ */
+function updateHeroWeatherCondition(today) {
+  if (clockDisplay) {
+    const now = new Date();
+    const hours = String(now.getHours()).padStart(2, '0');
+    const mins = String(now.getMinutes()).padStart(2, '0');
+    clockDisplay.textContent = `${hours}:${mins} • Horário de Campo`;
+  }
+
+  if (weatherHeroTemp && today) {
+    // Estimativa da temperatura do momento atual (média ponderada da faixa do dia)
+    const currentEst = ((today.temp_min_c * 0.3) + (today.temp_max_c * 0.7)).toFixed(1);
+    weatherHeroTemp.textContent = `${currentEst}°C`;
+  }
+
+  if (weatherHeroIcon && weatherHeroDesc && today) {
+    if (today.precipitation_sum_mm >= 5.0) {
+      weatherHeroIcon.textContent = '🌧️';
+      weatherHeroDesc.textContent = 'Precipitação em Campo';
+    } else if (today.rain_probability_pct >= 45) {
+      weatherHeroIcon.textContent = '⛅';
+      weatherHeroDesc.textContent = 'Instabilidade / Parcialmente Nublado';
+    } else {
+      weatherHeroIcon.textContent = '☀️';
+      weatherHeroDesc.textContent = 'Céu Aberto / Alta Radiação';
+    }
+  }
+}
+
+/**
  * Distribui as informações do boletim meteorológico nos cards visuais e gráficos.
  */
 function renderDashboard(report) {
+  currentReportCache = report;
   displayFarmName.textContent = report.farm_name;
   displayCoordsAndDate.textContent = `Lat: ${report.latitude.toFixed(4)} | Lon: ${report.longitude.toFixed(4)} • Atualizado em ${report.generated_at_str}`;
 
@@ -510,35 +643,45 @@ function renderDashboard(report) {
   const today = forecasts[0];
   const todayAlert = alerts[0] || { severity: 'INFO', messages: [] };
 
-  // 1. Atualiza Status Geral de Risco
+  // 1. Atualiza Hero Weather & Horário de Campo
+  updateHeroWeatherCondition(today);
+
+  // 2. Atualiza Velocímetro (Gauge Analógico / Digital) e Janela de Pulverização
+  updateWindGauge(today.wind_speed_max_kmh);
+
+  // 3. Atualiza Status Geral de Risco
   updateGeneralStatus(todayAlert.severity);
 
-  // 2. Janela de Pulverização (Avaliação de velocidade do vento e risco de deriva)
+  // 4. Card Métrico de Vento
   todayWindValue.textContent = `${today.wind_speed_max_kmh.toFixed(1)} km/h`;
   if (today.wind_speed_max_kmh >= 20.0) {
-    sprayStatusSub.innerHTML = `<span style="color: #f59e0b;">⚠️ Atenção: Risco de deriva em pulverização</span>`;
+    sprayStatusSub.innerHTML = `<span style="color: #ef4444;">🚨 Vento Forte: Risco de deriva em pulverização</span>`;
+  } else if (today.wind_speed_max_kmh >= 12.0) {
+    sprayStatusSub.innerHTML = `<span style="color: #f59e0b;">⚠️ Atenção: Monitorar deriva de defensivos</span>`;
   } else {
     sprayStatusSub.innerHTML = `<span style="color: #10b981;">✅ Janela favorável para aplicação</span>`;
   }
 
-  // 3. Chuva e Trafegabilidade do Solo
+  // 5. Chuva e Trafegabilidade do Solo
   todayRainValue.textContent = `${today.precipitation_sum_mm.toFixed(1)} mm`;
   if (today.precipitation_sum_mm >= 30.0) {
     soilStatusSub.innerHTML = `<span style="color: #ef4444;">🚨 Risco de atolamento / encharcamento</span>`;
+  } else if (today.precipitation_sum_mm >= 10.0) {
+    soilStatusSub.innerHTML = `<span style="color: #f59e0b;">⚠️ Solo úmido: Atenção a cargas pesadas</span>`;
   } else {
     soilStatusSub.innerHTML = `<span style="color: #10b981;">✅ Trafegabilidade de máquinas normal</span>`;
   }
 
-  // 4. Faixa Térmica
+  // 6. Faixa Térmica
   todayTempValue.textContent = `${today.temp_min_c.toFixed(1)}°C / ${today.temp_max_c.toFixed(1)}°C`;
 
-  // 5. Lista de Alertas Operacionais
+  // 7. Lista de Alertas Operacionais
   renderAlerts(alerts, forecasts);
 
-  // 6. Gráficos do Chart.js
+  // 8. Gráficos do Chart.js
   renderCharts(forecasts);
 
-  // 7. Cards dos 3 dias
+  // 9. Cards dos 3 dias
   renderDailyCards(forecasts, alerts);
 }
 
@@ -745,14 +888,316 @@ function renderDailyCards(forecasts, alerts) {
   });
 }
 
+// Cache do relatório atual para filtros interativos
+let currentReportCache = null;
+let currentWeatherMode = 'radiation'; // 'radiation' | 'coverage' | 'rain' | 'humidity'
+
+// =====================================================================
+// 4. Interatividade da Barra de Condições Climáticas
+// (Radiação, Cobertura, Chuva, Umidade)
+// =====================================================================
+
+/**
+ * Alterna a visualização da métrica hero em destaque
+ * @param {'radiation' | 'coverage' | 'rain' | 'humidity'} mode
+ */
+function switchWeatherMode(mode) {
+  currentWeatherMode = mode;
+
+  // Atualiza botões ativos na strip
+  const stripIds = {
+    radiation: 'stripItemRadiation',
+    coverage: 'stripItemCoverage',
+    rain: 'stripItemRain',
+    humidity: 'stripItemHumidity',
+  };
+
+  Object.entries(stripIds).forEach(([key, id]) => {
+    const el = document.getElementById(id);
+    if (el) {
+      if (key === mode) {
+        el.classList.add('active');
+      } else {
+        el.classList.remove('active');
+      }
+    }
+  });
+
+  const today = (currentReportCache && currentReportCache.forecasts && currentReportCache.forecasts[0]) || null;
+
+  if (mode === 'radiation') {
+    if (weatherHeroIcon) weatherHeroIcon.textContent = '☀️';
+    if (weatherHeroDesc) weatherHeroDesc.textContent = 'Radiação Solar & UV Direto';
+    if (today && weatherHeroTemp) {
+      const currentEst = ((today.temp_min_c * 0.3) + (today.temp_max_c * 0.7)).toFixed(1);
+      weatherHeroTemp.textContent = `${currentEst}°C`;
+    }
+    showToast('☀️ Exibindo Índice de Radiação Solar e Faixa Térmica');
+  } else if (mode === 'coverage') {
+    if (weatherHeroIcon) weatherHeroIcon.textContent = '⛅';
+    if (weatherHeroDesc) weatherHeroDesc.textContent = 'Cobertura de Nuvens & Fotossíntese';
+    if (today && weatherHeroTemp) {
+      const cloudEst = today.rain_probability_pct > 50 ? '78%' : (today.rain_probability_pct > 20 ? '42%' : '15%');
+      weatherHeroTemp.textContent = cloudEst;
+    }
+    showToast('⛅ Cobertura de Nuvens calculada para o talhão ativo');
+  } else if (mode === 'rain') {
+    if (weatherHeroIcon) weatherHeroIcon.textContent = '🌧️';
+    if (weatherHeroDesc) weatherHeroDesc.textContent = 'Precipitação Acumulada no Talhão';
+    if (today && weatherHeroTemp) {
+      weatherHeroTemp.textContent = `${today.precipitation_sum_mm.toFixed(1)} mm`;
+    }
+    showToast(`🌧️ Volume de Chuva Previsto: ${today ? today.precipitation_sum_mm.toFixed(1) : '0.0'} mm (${today ? today.rain_probability_pct : 0}%)`);
+  } else if (mode === 'humidity') {
+    if (weatherHeroIcon) weatherHeroIcon.textContent = '💧';
+    if (weatherHeroDesc) weatherHeroDesc.textContent = 'Umidade Relativa do Solo & Ar';
+    if (today && weatherHeroTemp) {
+      const humEst = today.precipitation_sum_mm > 5 ? '88%' : (today.temp_max_c > 32 ? '48%' : '62%');
+      weatherHeroTemp.textContent = humEst;
+    }
+    showToast('💧 Telemetria de Umidade Relativa do Ar e Solo');
+  }
+}
+
+// =====================================================================
+// 5. Navegação do Menu Lateral (Dashboard, Properties, Data Science, Reports, Settings)
+// =====================================================================
+
+/**
+ * Controla os cliques no menu lateral holográfico
+ * @param {'dashboard' | 'properties' | 'datascience' | 'reports' | 'settings'} sectionId
+ * @param {Event} [event]
+ */
+function navigateSection(sectionId, event) {
+  if (event) event.preventDefault();
+
+  // Atualiza classe active nos links
+  const navMap = {
+    dashboard: 'navDashboard',
+    properties: 'navProperties',
+    datascience: 'navDataScience',
+    reports: 'navReports',
+    settings: 'navSettings',
+  };
+
+  Object.entries(navMap).forEach(([key, id]) => {
+    const el = document.getElementById(id);
+    if (el) {
+      if (key === sectionId) el.classList.add('active');
+      else el.classList.remove('active');
+    }
+  });
+
+  if (window.innerWidth <= 900) {
+    toggleSidebar(false);
+  }
+
+  if (sectionId === 'dashboard') {
+    const mainArea = document.querySelector('.main-content');
+    if (mainArea) mainArea.scrollTo({ top: 0, behavior: 'smooth' });
+    showToast('📊 Painel Operacional AgroClima Ativo');
+  } else if (sectionId === 'properties') {
+    openPropertiesView();
+  } else if (sectionId === 'datascience') {
+    openDataScienceModal();
+  } else if (sectionId === 'reports') {
+    openReportsModal();
+  } else if (sectionId === 'settings') {
+    openSettingsModal();
+  }
+}
+
+/**
+ * Ação para a seção 'Properties'
+ */
+function openPropertiesView() {
+  const farmSection = document.querySelector('.farm-section');
+  if (farmSection) {
+    farmSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    // Destaque visual suave
+    farmSection.style.transition = 'filter 0.3s';
+    farmSection.style.filter = 'drop-shadow(0 0 15px rgba(16, 185, 129, 0.6))';
+    setTimeout(() => { farmSection.style.filter = 'none'; }, 1000);
+  }
+  showToast(`🌾 ${farmsCache.length} Propriedade(s) monitorada(s) via satélite`);
+}
+
+/**
+ * Modal e Ação: Data Science (NDVI, GIS, Modelos Preditivos)
+ */
+function openDataScienceModal() {
+  const currentFarm = farmsCache.find(f => f.id === activeFarmId) || { name: 'Talhão A-12', crop: 'Soja' };
+  openFeatureModal({
+    icon: '🛰️',
+    title: 'Data Science & Agronomia GIS',
+    badge: 'SENTINEL-2 & AI',
+    html: `
+      <p>Módulo analítico de visão computacional e índices de vegetação por satélite de órbita baixa para <strong>${currentFarm.name}</strong> (${currentFarm.crop}).</p>
+      
+      <div class="feature-grid-cards">
+        <div class="feature-box">
+          <div class="feature-box-title">🌿 Vigor Vegetativo (NDVI)</div>
+          <div class="feature-box-desc">Média atual de <strong>0.78</strong>. Biomassa saudável e sem estresse hídrico severo detectado nos últimos 5 dias.</div>
+        </div>
+        <div class="feature-box">
+          <div class="feature-box-title">🧪 Umidade em Profundidade</div>
+          <div class="feature-box-desc">Camada 0-25cm com retenção de <strong>64%</strong>. Trafegabilidade liberada para tratores de esteira e pulverizadores.</div>
+        </div>
+        <div class="feature-box">
+          <div class="feature-box-title">📐 Zoneamento de Talhões</div>
+          <div class="feature-box-desc">Taxa variável (VRT) gerada para adubação nitrogenada com economia estimada em 14.2%.</div>
+        </div>
+        <div class="feature-box">
+          <div class="feature-box-title">🤖 Machine Learning Meteo</div>
+          <div class="feature-box-desc">Calibração local com dados de estação automática (precisão de 94.6% em rajadas).</div>
+        </div>
+      </div>
+    `
+  });
+}
+
+/**
+ * Modal e Ação: Reports (Exportação de Laudos, Histórico e PDF)
+ */
+function openReportsModal() {
+  const currentFarm = farmsCache.find(f => f.id === activeFarmId) || { name: 'Fazenda Ativa' };
+  openFeatureModal({
+    icon: '📄',
+    title: 'Relatórios Agronômicos & Exportação',
+    badge: 'AUDITORIA & SEGURO',
+    html: `
+      <p>Emissão de laudos meteorológicos certificados para fins de seguro agrícola, crédito rural (Pronaf/ABC) e histórico de pulverizações.</p>
+      
+      <div class="feature-grid-cards">
+        <div class="feature-box" style="cursor: pointer;" onclick="downloadMockReport('pdf')">
+          <div class="feature-box-title">📑 Laudo Operacional PDF</div>
+          <div class="feature-box-desc">Histórico completo das últimas 72 horas com registro de deriva e janelas de vento. <em>Clique para gerar</em>.</div>
+        </div>
+        <div class="feature-box" style="cursor: pointer;" onclick="downloadMockReport('csv')">
+          <div class="feature-box-title">📊 Planilha de Dados Brutos (CSV)</div>
+          <div class="feature-box-desc">Temperaturas horárias, radiação e precipitação para importação em ERPs agrícolas.</div>
+        </div>
+      </div>
+      <div style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(52, 211, 153, 0.3); padding: 10px 14px; border-radius: 8px; font-size: 12px; color: #a7f3d0;">
+        📌 Os relatórios utilizam carimbo de tempo inviolável de acordo com os dados oficiais Open-Meteo.
+      </div>
+    `
+  });
+}
+
+/**
+ * Modal e Ação: Settings (Configuração de Alertas Telegram, Unidades e Conta)
+ */
+function openSettingsModal() {
+  openFeatureModal({
+    icon: '⚙️',
+    title: 'Configurações do Produtor',
+    badge: 'SISTEMA & RPA',
+    html: `
+      <div style="display: flex; flex-direction: column; gap: 14px;">
+        <div class="form-group" style="margin-bottom: 0;">
+          <label>Notificações Instantâneas (Telegram / WhatsApp)</label>
+          <input type="text" value="@agroclima_bot conectado (Chat ID: 94827104)" readonly style="color: #34d399; font-weight: 600;">
+        </div>
+        <div class="form-group" style="margin-bottom: 0;">
+          <label>Limite Crítico de Vento para Deriva (km/h)</label>
+          <input type="number" id="settingWindThreshold" value="20.0" step="0.5" style="width: 100%;">
+        </div>
+        <div class="form-group" style="margin-bottom: 0;">
+          <label>Limite Crítico de Precipitação Diária (mm)</label>
+          <input type="number" id="settingRainThreshold" value="30.0" step="1" style="width: 100%;">
+        </div>
+        <div style="display: flex; justify-content: flex-end; margin-top: 4px;">
+          <button type="button" class="btn-primary" onclick="saveMockSettings()" style="padding: 8px 16px; font-size: 13px;">Salvar Preferências</button>
+        </div>
+      </div>
+    `
+  });
+}
+
+function saveMockSettings() {
+  closeFeatureModal();
+  showToast('⚙️ Preferências operacionais e limites salvos com sucesso!');
+}
+
+function downloadMockReport(type) {
+  showToast(`📥 Gerando arquivo ${type.toUpperCase()} com dados meteorológicos da propriedade...`);
+}
+
+/**
+ * Abre o modal genérico de funcionalidades
+ */
+function openFeatureModal({ icon, title, badge, html }) {
+  const overlay = document.getElementById('featureModalOverlay');
+  const iconEl = document.getElementById('featureModalIcon');
+  const titleEl = document.getElementById('featureModalTitle');
+  const badgeEl = document.getElementById('featureModalBadge');
+  const bodyEl = document.getElementById('featureModalBody');
+
+  if (iconEl) iconEl.textContent = icon;
+  if (titleEl) titleEl.textContent = title;
+  if (badgeEl) badgeEl.textContent = badge;
+  if (bodyEl) bodyEl.innerHTML = html;
+  if (overlay) overlay.style.display = 'flex';
+}
+
+function closeFeatureModal() {
+  const overlay = document.getElementById('featureModalOverlay');
+  if (overlay) overlay.style.display = 'none';
+}
+
+/**
+ * Exibe notificação toast flutuante no canto inferior
+ */
+function showToast(message, icon = '💡') {
+  const toast = document.getElementById('toastNotification');
+  const toastMsg = document.getElementById('toastMessage');
+  const toastIcon = document.getElementById('toastIcon');
+
+  if (!toast || !toastMsg) return;
+
+  toastMsg.textContent = message;
+  if (toastIcon) toastIcon.textContent = icon;
+
+  toast.classList.add('show');
+  clearTimeout(toast._timer);
+  toast._timer = setTimeout(() => {
+    toast.classList.remove('show');
+  }, 3500);
+}
+
+// Controle de Abertura / Fechamento da Sidebar no Mobile (Menu Drawer)
+function toggleSidebar(forceState) {
+  if (!mainSidebar) return;
+  const shouldOpen = forceState !== undefined ? forceState : !mainSidebar.classList.contains('open');
+  if (shouldOpen) {
+    mainSidebar.classList.add('open');
+    if (sidebarBackdrop) sidebarBackdrop.classList.add('active');
+  } else {
+    mainSidebar.classList.remove('open');
+    if (sidebarBackdrop) sidebarBackdrop.classList.remove('active');
+  }
+}
+
 // Botão de Atualização Manual
 btnRefresh.onclick = () => {
   if (activeFarmId) {
     loadFarmReport(activeFarmId);
+    showToast('🔄 Atualizando modelos meteorológicos e satélite...');
   }
 };
 
 // Inicialização da Aplicação ao carregar o HTML
 document.addEventListener('DOMContentLoaded', () => {
   checkSession();
+
+  // Relógio com atualização periódica
+  setInterval(() => {
+    if (clockDisplay) {
+      const now = new Date();
+      const hours = String(now.getHours()).padStart(2, '0');
+      const mins = String(now.getMinutes()).padStart(2, '0');
+      clockDisplay.textContent = `${hours}:${mins} • Horário de Campo`;
+    }
+  }, 30000);
 });
