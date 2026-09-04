@@ -65,7 +65,7 @@ def test_weather_service_timeout(mock_weather_service):
     """Timeout na requisição deve ser capturado e convertido em WeatherServiceConnectionError."""
     with patch.object(mock_weather_service.session, "get", side_effect=requests.exceptions.Timeout("Read timeout")):
         with pytest.raises(WeatherServiceConnectionError, match="Timeout"):
-            mock_weather_service.get_3day_forecast(-15.98, -47.43)
+            mock_weather_service.get_3day_forecast(-15.98, -47.43, use_cache=False)
 
 
 def test_weather_service_http_error(mock_weather_service):
@@ -77,7 +77,7 @@ def test_weather_service_http_error(mock_weather_service):
 
     with patch.object(mock_weather_service.session, "get", return_value=mock_response):
         with pytest.raises(WeatherServiceError, match="Erro HTTP"):
-            mock_weather_service.get_3day_forecast(-15.98, -47.43)
+            mock_weather_service.get_3day_forecast(-15.98, -47.43, use_cache=False)
 
 
 def test_weather_service_invalid_json(mock_weather_service):
@@ -88,7 +88,7 @@ def test_weather_service_invalid_json(mock_weather_service):
 
     with patch.object(mock_weather_service.session, "get", return_value=mock_response):
         with pytest.raises(WeatherServicePayloadError, match="não é um JSON válido"):
-            mock_weather_service.get_3day_forecast(-15.98, -47.43)
+            mock_weather_service.get_3day_forecast(-15.98, -47.43, use_cache=False)
 
 
 def test_weather_service_missing_fields(mock_weather_service):
@@ -99,4 +99,4 @@ def test_weather_service_missing_fields(mock_weather_service):
 
     with patch.object(mock_weather_service.session, "get", return_value=mock_response):
         with pytest.raises(WeatherServicePayloadError, match="Inconsistência estrutural"):
-            mock_weather_service.get_3day_forecast(-15.98, -47.43)
+            mock_weather_service.get_3day_forecast(-15.98, -47.43, use_cache=False)
