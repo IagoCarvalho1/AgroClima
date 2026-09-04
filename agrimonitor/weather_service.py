@@ -45,6 +45,12 @@ class WeatherServicePayloadError(WeatherServiceError):
 # Cliente de Consumo Open-Meteo
 # =====================================================================
 
+# Cache em memória simples com TTL (Tempo de vida) para evitar estourar o limite da Open-Meteo (429)
+# Guarda: chave (lat, lon, timezone) -> (timestamp_expiracao, dados_forecast)
+_WEATHER_CACHE: dict[tuple[float, float, str], tuple[float, list[DailyForecast]]] = {}
+CACHE_TTL_SECONDS = 900  # 15 minutos de cache (previsões meteorológicas não mudam a cada segundo)
+
+
 class WeatherService:
     # URL base da API Open-Meteo para previsões numéricas globais
     BASE_URL: str = "https://api.open-meteo.com/v1/forecast"
@@ -59,18 +65,18 @@ class WeatherService:
         """Cria e configura a sessão HTTP do requests com boas práticas:
         - Headers com identificação da aplicação e aceitação de JSON.
         - Pool de conexões reutilizável (evita reabrir handshake SSL a cada requisição).
-        - Backoff exponencial com retentativas automáticas para status 429, 500, 502, 503, 504.
         """
         session = requests.Session()
         session.headers.update({
             "User-Agent": "AgroClima/2.0 (Monitoramento Agroclimatico; contato@agroclima.local)",
             "Accept": "application/json",
         })
-        # Configura até 4 retentativas com pausas progressivas de 2s, 4s, 8s...
+        # Configura retentativas para erros de servidor temporários (500, 502, 503, 504)
+        # Nota: retiramos 429 do loop agressivo de retries imediatas para não piorar o rate limit
         retries = Retry(
-            total=4,
-            backoff_factor=2.0,
-            status_forcelist=[429, 500, 502, 503, 504],
+            total=3,
+            backoff_factor=1.5,
+            status_forcelist=[500, 502, 503, 504],
             allowed_methods=["GET"],
         )
         adapter = HTTPAdapter(max_retries=retries)
@@ -78,18 +84,37 @@ class WeatherService:
         session.mount("http://", adapter)
         return session
 
-    def get_3day_forecast(
-        self, latitude: float, longitude: float, timezone: str = "America/Sao_Paulo"
-    ) -> list[DailyForecast]:
-        """Extrai a previsão diária para os próximos 3 dias com validação robusta.
+    @staticmethod
+    def clear_cache() -> None:
+        """Limpa o cache em memória (usado principalmente em testes automatizados)."""
+        _WEATHER_CACHE.clear()
 
-        Parâmetros solicitados à Open-Meteo:
-        - temperature_2m_max: Temperatura máxima prevista a 2m do solo (°C).
-        - temperature_2m_min: Temperatura mínima prevista a 2m do solo (°C).
-        - precipitation_probability_max: Probabilidade máxima de chuva no dia (%).
-        - precipitation_sum: Acumulado total de precipitação esperado (mm).
-        - wind_speed_10m_max: Velocidade máxima do vento a 10m de altura (km/h).
+    def get_3day_forecast(
+        self,
+        latitude: float,
+        longitude: float,
+        timezone: str = "America/Sao_Paulo",
+        use_cache: bool = True,
+    ) -> list[DailyForecast]:
+        """Extrai a previsão diária para os próximos 3 dias com validação robusta e cache em memória.
+
+        Por que o cache é essencial:
+        - A Open-Meteo gratuita bloqueia requisições se um mesmo IP chamar muitas vezes seguidas (HTTP 429).
+        - No Render, como centenas de apps compartilham o mesmo IP de saída, o IP do servidor pode bater no rate-limit rapidamente.
+        - Com o cache de 15 minutos, a resposta fica instantânea (< 5ms) e zero consumo da cota da API.
         """
+        import time
+
+        # 0. Verifica se já temos o dado em cache recente
+        cache_key = (round(latitude, 4), round(longitude, 4), timezone)
+        now = time.time()
+
+        if use_cache and cache_key in _WEATHER_CACHE:
+            expire_at, cached_data = _WEATHER_CACHE[cache_key]
+            if now < expire_at:
+                logger.info("Retornando previsão do tempo direto do CACHE (economiza requisição Open-Meteo).")
+                return cached_data
+
         params: dict[str, Any] = {
             "latitude": latitude,
             "longitude": longitude,
@@ -109,6 +134,17 @@ class WeatherService:
         # 1. Execução da Requisição HTTP com captura detalhada de exceções
         try:
             response = self.session.get(self.BASE_URL, params=params, timeout=self.timeout)
+            
+            # Se a Open-Meteo responder 429 Too Many Requests e tivermos qualquer cache antigo, usa ele como fallback
+            if response.status_code == 429:
+                if cache_key in _WEATHER_CACHE:
+                    logger.warning("Open-Meteo retornou 429 Rate Limit. Utilizando dados cacheados como contingência.")
+                    return _WEATHER_CACHE[cache_key][1]
+                raise WeatherServiceError(
+                    "Limite de requisições da Open-Meteo atingido temporariamente (429). "
+                    "Aguarde 1 minuto antes de atualizar novamente."
+                )
+
             response.raise_for_status()
         except requests.exceptions.Timeout as exc:
             msg = f"Timeout ({self.timeout}s) ao comunicar com a API Open-Meteo: {exc}"
@@ -119,6 +155,10 @@ class WeatherService:
             logger.error(msg)
             raise WeatherServiceError(msg) from exc
         except requests.exceptions.RequestException as exc:
+            # Fallback se houver cache
+            if cache_key in _WEATHER_CACHE:
+                logger.warning("Falha na Open-Meteo, devolvendo cache existente: %s", exc)
+                return _WEATHER_CACHE[cache_key][1]
             msg = f"Falha de rede/conexão na comunicação com Open-Meteo: {exc}"
             logger.error(msg)
             raise WeatherServiceConnectionError(msg) from exc
@@ -171,5 +211,8 @@ class WeatherService:
             logger.error(msg)
             raise WeatherServicePayloadError(msg) from exc
 
-        logger.info("Previsão meteorológica obtida com sucesso (%d dias processados).", len(forecast_list))
+        # 5. Salva em cache para as próximas requisições não gastarem a API
+        _WEATHER_CACHE[cache_key] = (now + CACHE_TTL_SECONDS, forecast_list)
+
+        logger.info("Previsão meteorológica obtida com sucesso (%d dias processados e salvos em cache).", len(forecast_list))
         return forecast_list
