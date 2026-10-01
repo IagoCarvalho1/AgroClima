@@ -17,7 +17,7 @@ from agrimonitor.auth import get_password_hash
 # pyrefly: ignore [missing-import]
 from agrimonitor.database import Base, engine, SessionLocal
 # pyrefly: ignore [missing-import]
-from agrimonitor.db_models import FarmEntity, Plan, User
+from agrimonitor.db_models import FarmEntity, Plan, User, WeatherAlertHistoryEntity
 
 logger = logging.getLogger("AgroClima_Seed")
 
@@ -26,6 +26,21 @@ def init_database() -> None:
     """Cria as tabelas físicas no banco de dados SQLite/PostgreSQL e insere dados padrão."""
     # Cria todas as tabelas mapeadas pelo SQLAlchemy
     Base.metadata.create_all(bind=engine)
+
+    # Migração leve para garantir novas colunas em bancos SQLite já existentes
+    from sqlalchemy import text
+    with engine.connect() as conn:
+        try:
+            conn.execute(text("ALTER TABLE users ADD COLUMN phone_number VARCHAR(50)"))
+            conn.commit()
+        except Exception:
+            pass  # Coluna já existe
+
+        try:
+            conn.execute(text("ALTER TABLE users ADD COLUMN customer_id VARCHAR(100)"))
+            conn.commit()
+        except Exception:
+            pass  # Coluna já existe
 
     db: Session = SessionLocal()
     try:

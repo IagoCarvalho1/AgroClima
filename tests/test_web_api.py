@@ -66,3 +66,13 @@ def test_get_farm_report_endpoint_with_mock(auth_headers):
         assert len(data["alerts"]) == 1
         assert data["alerts"][0]["severity"] == "ATENÇÃO"
         assert any("pulverização" in msg.lower() for msg in data["alerts"][0]["messages"])
+
+    # Valida que o alerta gerado foi salvo no histórico do banco e é retornado por /api/alerts/history
+    hist_response = client.get("/api/alerts/history", headers=auth_headers)
+    assert hist_response.status_code == 200
+    hist_data = hist_response.json()
+    assert isinstance(hist_data, list)
+    assert len(hist_data) >= 1
+    assert hist_data[0]["severity"] == "ATENÇÃO"
+    assert "pulverização" in str(hist_data[0]["messages"]).lower()
+

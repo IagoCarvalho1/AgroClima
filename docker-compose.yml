@@ -1,0 +1,62 @@
+# ==============================================================================
+# Docker Compose - Ambiente Completo de Produção / Homologação AgroClima 2.0
+# ==============================================================================
+# Sobe automaticamente:
+# 1. API Backend FastAPI (AgroClima)
+# 2. Banco de Dados PostgreSQL 16
+# 3. Volume persistente para os dados nunca serem perdidos
+# ==============================================================================
+
+version: '3.8'
+
+services:
+  # ----------------------------------------------------------------------------
+  # 🐘 BANCO DE DADOS POSTGRESQL GERENCIADO
+  # ----------------------------------------------------------------------------
+  db:
+    image: postgres:16-alpine
+    container_name: agroclima_postgres
+    restart: always
+    environment:
+      POSTGRES_DB: agroclima_prod
+      POSTGRES_USER: agro_admin
+      POSTGRES_PASSWORD: agro_secure_password_2026!
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init-db.sql:/docker-entrypoint-initdb.d/01-init-db.sql:ro
+      - ./database_schema_template.sql:/docker-entrypoint-initdb.d/database_schema_template.sql:ro
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U agro_admin -d agroclima_prod" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ----------------------------------------------------------------------------
+  # 🌾 APLICAÇÃO SAAS AGROCLIMA
+  # ----------------------------------------------------------------------------
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: agroclima_app
+    restart: always
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ENVIRONMENT: production
+      DATABASE_URL: postgresql://agro_admin:agro_secure_password_2026!@db:5432/agroclima_prod
+      SECRET_KEY: change-me-in-production-vault-key-32-chars
+      PORT: 8000
+      DRY_RUN: "true"
+      MERCADOPAGO_ACCESS_TOKEN: ${MERCADOPAGO_ACCESS_TOKEN:-}
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./logs:/app/logs
+
+volumes:
+  postgres_data:
+    driver: local

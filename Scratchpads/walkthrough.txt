@@ -1,0 +1,57 @@
+🚀 AgroClima 2.0 — Evolução Concluída para SaaS Multi-Tenant
+Transformamos o projeto AgroClima em uma plataforma SaaS comercializável, com controle de acesso, banco de dados relacional e isolamento completo de propriedades por cliente.
+
+🏗️ O Que Foi Desenvolvido
+1. Banco de Dados Relacional (data/agroclima.db)
+Implementado via SQLAlchemy ORM em arquivo SQLite local (não necessita instalar nada no computador e já está 100% preparado para migrar para PostgreSQL na nuvem).
+Tabela plans:
+Produtor Start (Gratuito): Cota de 1 fazenda.
+Produtor Pro (R$ 149/mês): Até 5 propriedades, WhatsApp + Telegram + E-mail.
+Agro Enterprise: Fazendas ilimitadas, múltiplos usuários.
+Tabela users: Clientes com e-mail único, nome, plano assinado e senha protegida.
+Tabela farms: Propriedades com chave estrangeira vinculada ao seu respectivo fazendeiro (user_id).
+2. Autenticação & Segurança (agrimonitor/auth.py)
+Senhas protegidas com algoritmo criptográfico PBKDF2-HMAC-SHA256 com salt aleatório (padrão NIST).
+Emissão de Tokens Digitais JWT (JSON Web Tokens) válidos por 7 dias.
+Proteção de endpoints via injeção de dependência get_current_user do FastAPI.
+3. API REST Multi-Tenant (web_api.py)
+POST /api/auth/register: Cadastro com criação automática da 1ª fazenda de boas-vindas.
+POST /api/auth/login: Autenticação e retorno do token.
+GET /api/auth/me: Perfil do usuário e cota do plano.
+GET /api/farms: Lista apenas as fazendas pertencentes ao cliente autenticado.
+POST /api/farms: Cadastro de nova fazenda com bloqueio caso exceda o limite do plano.
+DELETE /api/farms/{id}: Exclusão segura de propriedade do produtor.
+GET /api/report: Relatório agroclimático completo com regras agronômicas e Open-Meteo.
+4. Interface Web SaaS (frontend/)
+Modal elegante de Login e Cadastro integrado ao tema Dark Glassmorphism.
+Botão + na barra lateral para Cadastrar Nova Propriedade (nome, coordenadas e cultura).
+Exibição do Plano Ativo (Plano Pro) e contador de cota (2 / 5 propriedades).
+Botão de Excluir Fazenda e botão de Sair (Logout).
+🧪 Validação e Testes Automatizados
+Todos os 31 testes unitários e de integração foram executados e passaram com 100% de sucesso:
+
+bash
+
+tests/test_alert_store.py::test_alert_deduplication PASSED               [  3%]
+tests/test_analyzer.py (8 testes de regras agronômicas) PASSED            [ 29%]
+tests/test_config.py (5 testes de configuração e validação) PASSED       [ 45%]
+tests/test_notifier.py (4 testes de notificações e dry-run) PASSED       [ 58%]
+tests/test_saas_auth.py::test_register_new_user PASSED                   [ 61%]
+tests/test_saas_auth.py::test_register_duplicate_email_fails PASSED      [ 64%]
+tests/test_saas_auth.py::test_login_success_and_failure PASSED           [ 67%]
+tests/test_saas_auth.py::test_quota_limit_on_free_plan PASSED            [ 70%]
+tests/test_saas_auth.py::test_demo_user_has_two_farms PASSED             [ 74%]
+tests/test_weather_service.py (5 testes de API meteorológica) PASSED     [ 90%]
+tests/test_web_api.py (3 testes de endpoints da API) PASSED               [100%]
+======================== 31 passed in 9.17s ========================
+💻 Como Acessar e Testar o SaaS Agora
+Acesse no navegador: 👉 http://localhost:8000/ (ou pelo seu IP: http://192.168.16.215:8000/)
+
+Entrar com a Conta de Demonstração (Já preenchida na tela):
+
+E-mail: demo@agroclima.com
+Senha: senha123
+Possui 2 fazendas cadastradas no Plano Pro (Brasília e Rio Verde - GO).
+Ou Criar uma Conta Nova:
+
+Clique na aba "Criar Conta" e cadastre seu próprio usuário para testar o isolamento de dados!

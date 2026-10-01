@@ -26,13 +26,14 @@ from passlib.context import CryptContext
 from sqlalchemy.orm import Session
 
 # pyrefly: ignore [missing-import]
+from agrimonitor.config import CONFIG
+# pyrefly: ignore [missing-import]
 from agrimonitor.database import get_db
 # pyrefly: ignore [missing-import]
 from agrimonitor.db_models import User
 
-# Chave secreta usada para assinar digitalmente os tokens JWT
-# Em produção, pode ser definida no .env através da variável SECRET_KEY
-SECRET_KEY = os.getenv("SECRET_KEY", "agroclima-secret-saas-token-key-2026-very-secure")
+# Chave secreta usada para assinar digitalmente os tokens JWT (lida da hierarquia de ambientes)
+SECRET_KEY = CONFIG.secret_key
 ALGORITHM = "HS256"
 # Tempo que o login fica memorizado no dispositivo do cliente antes de expirar
 ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24 * 7  # 7 dias de validade

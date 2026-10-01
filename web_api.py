@@ -42,7 +42,7 @@ from agrimonitor.database import get_db
 # pyrefly: ignore [missing-import]
 from agrimonitor.db_init import init_database
 # pyrefly: ignore [missing-import]
-from agrimonitor.db_models import FarmEntity, Plan, User
+from agrimonitor.db_models import FarmEntity, Plan, SubscriptionPayment, User, WeatherAlertHistoryEntity
 # pyrefly: ignore [missing-import]
 from agrimonitor.models import DailyForecast, Farm, WeatherReport
 # pyrefly: ignore [missing-import]
@@ -60,12 +60,16 @@ app = FastAPI(
     version="2.0.0",
 )
 
-# Configuração de CORS: Permite conexões de qualquer dispositivo ou IP local na rede
+# Configuração de CORS com boas práticas de segurança:
+# Em desenvolvimento permite testes locais; em produção pode ser restrito via CORS_ORIGINS
+cors_origins_env = os.getenv("CORS_ORIGINS", "")
+allowed_origins = [o.strip() for o in cors_origins_env.split(",") if o.strip()] if cors_origins_env else ["*"]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=allowed_origins,
     allow_credentials=True,
-    allow_methods=["*"],
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allow_headers=["*"],
 )
 
@@ -112,10 +116,54 @@ class UserProfileDTO(BaseModel):
     id: str
     email: str
     full_name: str
+    phone_number: str | None = None
     plan_id: str
     plan_name: str
     max_farms: int
     allowed_channels: str
+
+
+class PlanResponseDTO(BaseModel):
+    """Dados comerciais de um plano de assinatura para a vitrine."""
+    id: str
+    name: str
+    max_farms: int
+    price_cents: int
+    price_formatted: str
+    description: str
+    allowed_channels: str
+
+
+class CheckoutRequestDTO(BaseModel):
+    """Solicitação de pagamento/upgrade de plano pelo cliente."""
+    plan_id: str               # 'pro' ou 'enterprise'
+    payment_method: str = "pix" # 'pix' ou 'credit_card'
+    phone_number: str | None = None # WhatsApp para receber boletins diários
+
+
+class CheckoutResponseDTO(BaseModel):
+    """Resposta com dados de pagamento e código PIX gerado."""
+    payment_id: str
+    plan_id: str
+    plan_name: str
+    amount_cents: int
+    amount_formatted: str
+    payment_method: str
+    pix_code: str
+    pix_qr_base64: str | None = None
+    status: str
+    instructions: str
+
+
+class WebhookPaymentDTO(BaseModel):
+    """Payload de webhook flexível para suportar Mercado Pago e gateways REST."""
+    event: str | None = None                  # 'payment.succeeded' ou 'payment.failed'
+    payment_id: str | None = None             # ID da transação em testes diretos
+    action: str | None = None                 # Mercado Pago: 'payment.created', 'payment.updated'
+    type: str | None = None                   # Mercado Pago: 'payment'
+    data: dict[str, Any] | None = None        # Mercado Pago: {"id": "123456789"}
+    customer_email: str | None = None
+    status: str | None = None                 # 'paid', 'failed'
 
 
 class FarmCreateDTO(BaseModel):
@@ -166,6 +214,21 @@ class WeatherReportDTO(BaseModel):
     forecasts: list[DailyForecastDTO]
     alerts: list[AgronomicAlertDTO]
     formatted_message: str      # Texto pronto formatado para envio
+
+
+class AlertHistoryItemDTO(BaseModel):
+    """Registro individual de alerta persistido no histórico corporativo."""
+    id: int
+    farm_id: str
+    farm_name: str
+    forecast_date: str
+    severity: str
+    messages: list[str]
+    alert_fingerprint: str
+    dispatched_channels: str
+    delivered: bool
+    sent_at_str: str
+
 
 
 # =====================================================================
@@ -315,11 +378,232 @@ def get_my_profile(current_user: User = Depends(get_current_user)) -> UserProfil
         id=current_user.id,
         email=current_user.email,
         full_name=current_user.full_name,
+        phone_number=current_user.phone_number,
         plan_id=current_user.plan_id,
         plan_name=current_user.plan.name if current_user.plan else "Padrão",
         max_farms=current_user.plan.max_farms if current_user.plan else 1,
         allowed_channels=current_user.plan.allowed_channels if current_user.plan else "web",
     )
+
+
+# =====================================================================
+# 💳 Endpoints de Billing, Assinaturas e Monetização SaaS
+# =====================================================================
+
+@app.get("/api/billing/plans", response_model=list[PlanResponseDTO])
+def list_available_plans(db: Session = Depends(get_db)) -> list[PlanResponseDTO]:
+    """Retorna a vitrine de planos comerciais com preços formatados para exibição."""
+    plans = db.query(Plan).all()
+    results: list[PlanResponseDTO] = []
+    for p in plans:
+        price_reais = p.price_cents / 100.0
+        formatted = f"R$ {price_reais:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+        if p.price_cents == 0:
+            formatted = "Grátis"
+        else:
+            formatted += "/mês"
+
+        results.append(
+            PlanResponseDTO(
+                id=p.id,
+                name=p.name,
+                max_farms=p.max_farms,
+                price_cents=p.price_cents,
+                price_formatted=formatted,
+                description=p.description or "",
+                allowed_channels=p.allowed_channels,
+            )
+        )
+    return results
+
+
+@app.post("/api/billing/checkout", response_model=CheckoutResponseDTO)
+def create_subscription_checkout(
+    dto: CheckoutRequestDTO,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> CheckoutResponseDTO:
+    """Gera intenção de pagamento / cobrança PIX para upgrade imediato de plano.
+
+    Gera o código 'Pix Copia e Cola' e salva o registro na tabela SubscriptionPayment.
+    """
+    plan = db.query(Plan).filter(Plan.id == dto.plan_id).first()
+    if not plan or plan.id == "free":
+        raise HTTPException(status_code=400, detail="Plano comercial inválido para checkout.")
+
+    # Atualiza telefone do produtor se informado
+    if dto.phone_number:
+        current_user.phone_number = dto.phone_number.strip()
+        db.commit()
+
+    # Integração Oficial Mercado Pago (PIX)
+    from agrimonitor.mercadopago_service import mercadopago_client
+
+    mp_result = mercadopago_client.create_pix_payment(
+        amount_cents=plan.price_cents,
+        description=f"Assinatura {plan.name} - AgroClima SaaS",
+        payer_email=current_user.email,
+        payer_name=current_user.full_name,
+    )
+
+    payment_ref = mp_result["external_reference"]
+    payment_id = mp_result["payment_id"]
+    pix_payload = mp_result["pix_copia_e_cola"]
+    gateway_name = "mercadopago_pix" if mp_result.get("is_real_gateway") else "simulated_pix"
+
+    payment = SubscriptionPayment(
+        user_id=current_user.id,
+        plan_id=plan.id,
+        gateway_payment_id=payment_id,
+        gateway=gateway_name,
+        amount_cents=plan.price_cents,
+        status="pending",
+        payment_method=dto.payment_method,
+        pix_qr_code=pix_payload,
+    )
+    db.add(payment)
+    db.commit()
+    db.refresh(payment)
+
+    price_reais = plan.price_cents / 100.0
+    amount_str = f"R$ {price_reais:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+
+    return CheckoutResponseDTO(
+        payment_id=payment.id,
+        plan_id=plan.id,
+        plan_name=plan.name,
+        amount_cents=plan.price_cents,
+        amount_formatted=amount_str,
+        payment_method=dto.payment_method,
+        pix_code=pix_payload,
+        pix_qr_base64=mp_result.get("qr_code_base64"),
+        status=payment.status,
+        instructions=(
+            f"Efetue o pagamento via Pix de {amount_str} para liberar o acesso ao {plan.name} "
+            f"com até {plan.max_farms} fazendas e alertas matinais no WhatsApp."
+        ),
+    )
+
+
+@app.post("/api/billing/webhook")
+def receive_payment_webhook(dto: WebhookPaymentDTO, db: Session = Depends(get_db)) -> dict[str, Any]:
+    """Endpoint oficial para receber notificações de pagamentos dos gateways (Asaas / Stripe / Mercado Pago).
+
+    Quando o pagamento é confirmado (status='paid' ou event='payment.succeeded'),
+    a conta do fazendeiro é automaticamente promovida para o plano contratado (ex: 'pro').
+    """
+    # Identifica o ID da transação: vindo diretamente ou pelo formato Mercado Pago (data.id)
+    target_payment_id = dto.payment_id
+    if not target_payment_id and dto.data and "id" in dto.data:
+        target_payment_id = str(dto.data["id"])
+
+    payment = (
+        db.query(SubscriptionPayment)
+        .filter(
+            (SubscriptionPayment.id == target_payment_id)
+            | (SubscriptionPayment.gateway_payment_id == target_payment_id)
+        )
+        .first()
+    )
+
+    if not payment and dto.customer_email:
+        user = db.query(User).filter(User.email == dto.customer_email.strip().lower()).first()
+        if user:
+            payment = (
+                db.query(SubscriptionPayment)
+                .filter(SubscriptionPayment.user_id == user.id)
+                .order_by(SubscriptionPayment.created_at.desc())
+                .first()
+            )
+
+    if not payment:
+        logger.warning("[Webhook Billing] Pagamento com ID %s não encontrado.", target_payment_id)
+        raise HTTPException(status_code=404, detail="Transação de pagamento não localizada.")
+
+    from datetime import datetime, timezone
+    from agrimonitor.mercadopago_service import mercadopago_client
+
+    # Se vier do Mercado Pago, consulta status real caso necessário
+    is_approved = (
+        dto.status == "paid"
+        or dto.event == "payment.succeeded"
+        or (dto.action in ("payment.updated", "payment.created") and mercadopago_client.get_payment_status(str(target_payment_id)).get("status") == "approved")
+    )
+
+    if is_approved:
+        payment.status = "paid"
+        payment.paid_at = datetime.now(timezone.utc)
+
+        # Promove o usuário para o plano adquirido!
+        user = db.query(User).filter(User.id == payment.user_id).first()
+        if user:
+            user.plan_id = payment.plan_id
+            logger.info(
+                "🎉 [UPGRADE CONCLUÍDO] Produtor %s (%s) promovido com sucesso para o plano '%s'!",
+                user.full_name,
+                user.email,
+                payment.plan_id,
+            )
+
+        db.commit()
+        return {"status": "success", "message": f"Assinatura ativada no plano {payment.plan_id}."}
+
+    elif dto.status == "failed" or dto.event == "payment.failed":
+        payment.status = "failed"
+        db.commit()
+        return {"status": "failed", "message": "Pagamento não concluído."}
+
+    return {"status": "ignored", "current_status": payment.status}
+
+
+@app.post("/api/billing/confirm-test-payment/{payment_id}")
+def confirm_test_payment_manually(
+    payment_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Endpoint de teste rápido para simular o pagamento Pix instantâneo durante demonstrações."""
+    payment = (
+        db.query(SubscriptionPayment)
+        .filter(
+            (SubscriptionPayment.id == payment_id) | (SubscriptionPayment.gateway_payment_id == payment_id),
+            SubscriptionPayment.user_id == current_user.id,
+        )
+        .first()
+    )
+    if not payment:
+        raise HTTPException(status_code=404, detail="Cobrança não encontrada para este usuário.")
+
+    from datetime import datetime, timezone
+    payment.status = "paid"
+    payment.paid_at = datetime.now(timezone.utc)
+    current_user.plan_id = payment.plan_id
+    db.commit()
+
+    return {
+        "success": True,
+        "message": f"Pagamento confirmado com sucesso! Seu plano foi atualizado para {payment.plan_id.upper()}.",
+        "new_plan_id": payment.plan_id,
+    }
+
+
+# =====================================================================
+# ⏰ Rota do Worker de Alertas Matinais (WhatsApp / E-mail / Telegram)
+# =====================================================================
+
+@app.post("/api/worker/run-morning-digest")
+def trigger_morning_digest(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Dispara o ciclo de boletins matinais do Worker para todos os clientes pagantes."""
+    from agrimonitor.worker import morning_worker
+    stats = morning_worker.execute_digest_cycle(db=db)
+    return {
+        "success": True,
+        "message": "Ciclo matinal de inteligência agroclimática concluído com sucesso.",
+        "stats": stats,
+    }
 
 
 # =====================================================================
@@ -488,6 +772,37 @@ def get_farm_report(
     report = AgronomicAnalyzer.build_report(forecasts, farm=farm_domain, config=CONFIG)
     formatted_text = AgronomicAnalyzer.format_text_message(report)
 
+    # Persistência inteligente no Histórico de Alertas (weather_alerts_history)
+    import json
+    for al in report.alerts:
+        if al.has_alerts:
+            fingerprint = al.alert_fingerprint
+            existing_alert = (
+                db.query(WeatherAlertHistoryEntity)
+                .filter(
+                    WeatherAlertHistoryEntity.farm_id == target_farm.id,
+                    WeatherAlertHistoryEntity.forecast_date == al.forecast_date.isoformat(),
+                    WeatherAlertHistoryEntity.alert_fingerprint == fingerprint,
+                )
+                .first()
+            )
+            if not existing_alert:
+                new_hist = WeatherAlertHistoryEntity(
+                    farm_id=target_farm.id,
+                    forecast_date=al.forecast_date.isoformat(),
+                    severity=al.severity.value,
+                    messages=json.dumps(al.messages, ensure_ascii=False),
+                    alert_fingerprint=fingerprint,
+                    dispatched_channels=current_user.plan.allowed_channels if current_user.plan else "web",
+                    delivered=True,
+                )
+                db.add(new_hist)
+    try:
+        db.commit()
+    except Exception as exc:
+        logger.warning("Falha ao registrar histórico de alertas: %s", exc)
+        db.rollback()
+
     return WeatherReportDTO(
         farm_id=report.farm_id,
         farm_name=report.farm_name,
@@ -516,6 +831,61 @@ def get_farm_report(
         ],
         formatted_message=formatted_text,
     )
+
+
+@app.get("/api/alerts/history", response_model=list[AlertHistoryItemDTO])
+def get_alerts_history(
+    farm_id: str | None = Query(default=None, description="Filtrar por fazenda específica"),
+    limit: int = Query(default=50, ge=1, le=200, description="Quantidade máxima de registros"),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> list[AlertHistoryItemDTO]:
+    """Retorna o histórico corporativo de alertas emitidos para auditoria do produtor."""
+    import json
+    # Obtém todas as fazendas pertencentes ao usuário logado (Isolamento Multi-Tenant)
+    user_farm_ids = [f.id for f in db.query(FarmEntity.id).filter(FarmEntity.user_id == current_user.id).all()]
+    if not user_farm_ids:
+        return []
+
+    query = (
+        db.query(WeatherAlertHistoryEntity, FarmEntity.name)
+        .join(FarmEntity, WeatherAlertHistoryEntity.farm_id == FarmEntity.id)
+        .filter(WeatherAlertHistoryEntity.farm_id.in_(user_farm_ids))
+    )
+
+    if farm_id and farm_id in user_farm_ids:
+        query = query.filter(WeatherAlertHistoryEntity.farm_id == farm_id)
+
+    records = query.order_by(WeatherAlertHistoryEntity.sent_at.desc()).limit(limit).all()
+
+    results: list[AlertHistoryItemDTO] = []
+    for hist, farm_name in records:
+        try:
+            parsed_messages = json.loads(hist.messages) if isinstance(hist.messages, str) else hist.messages
+            if not isinstance(parsed_messages, list):
+                parsed_messages = [str(parsed_messages)]
+        except Exception:
+            parsed_messages = [str(hist.messages)]
+
+        sent_time = hist.sent_at.strftime("%d/%m/%Y às %H:%M") if hist.sent_at else "Recente"
+
+        results.append(
+            AlertHistoryItemDTO(
+                id=hist.id,
+                farm_id=hist.farm_id,
+                farm_name=farm_name,
+                forecast_date=hist.forecast_date,
+                severity=hist.severity,
+                messages=parsed_messages,
+                alert_fingerprint=hist.alert_fingerprint,
+                dispatched_channels=hist.dispatched_channels or "web",
+                delivered=hist.delivered,
+                sent_at_str=sent_time,
+            )
+        )
+
+    return results
+
 
 
 @app.get("/api/config-thresholds")

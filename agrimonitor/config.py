@@ -22,8 +22,41 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from dotenv import load_dotenv
 
-# Carrega as variáveis do arquivo .env local para a memória do sistema operacional (os.environ)
-load_dotenv()
+
+def _load_environment_hierarchy() -> str:
+    """Carrega a hierarquia de configurações no padrão nativo do Python (python-dotenv).
+
+    Ordem de precedência (do mais genérico ao mais específico):
+    1. .env.base (Configurações base padrão de fábrica)
+    2. .env.{ENVIRONMENT} (ex: .env.development, .env.test, .env.staging, .env.production)
+    3. .env (Sobrescrita local da máquina do desenvolvedor)
+    4. Variáveis de ambiente reais do sistema operacional / container (tem prioridade máxima)
+
+    Retorna o ambiente ativo (ex: 'development', 'test', 'staging', 'production').
+    """
+    # 1. Carrega as propriedades base globais (.env.base)
+    base_env_path = Path(".env.base")
+    if base_env_path.exists():
+        load_dotenv(base_env_path, override=False)
+
+    # 2. Descobre qual é o ambiente ativo
+    current_env = os.getenv("ENVIRONMENT", "development").strip().lower()
+
+    # 3. Carrega o arquivo específico do ambiente
+    env_profile_path = Path(f".env.{current_env}")
+    if env_profile_path.exists():
+        load_dotenv(env_profile_path, override=True)
+
+    # 4. Carrega o .env local caso exista (útil para segredos locais no dia a dia)
+    local_env_path = Path(".env")
+    if local_env_path.exists():
+        load_dotenv(local_env_path, override=True)
+
+    return current_env
+
+
+# Executa o carregamento em cascata
+ACTIVE_ENVIRONMENT = _load_environment_hierarchy()
 
 
 class ConfigurationError(Exception):
@@ -211,12 +244,20 @@ class TelegramSettings:
 @dataclass(frozen=True)
 class SystemSettings:
     """Parâmetros operacionais do robô e sistema de execução."""
+    # Ambiente ativo: development, test, staging, production
+    environment: str = os.getenv("ENVIRONMENT", "development").strip().lower()
+    # Modo de depuração (logs estendidos)
+    debug: bool = field(default_factory=lambda: _parse_bool(os.getenv("DEBUG"), False))
     # Se True, executa todo o fluxo de coleta e cálculo mas NÃO dispara mensagens reais
     dry_run: bool = field(default_factory=lambda: _parse_bool(os.getenv("DRY_RUN"), False))
     # Nível de verbosidade dos logs (DEBUG, INFO, WARNING, ERROR)
     log_level: str = os.getenv("LOG_LEVEL", "INFO").upper()
     # Caminho do arquivo JSON usado para memorizar alertas já disparados e evitar spam
     alert_cache_file: str = os.getenv("ALERT_CACHE_FILE", "logs/sent_alerts.json")
+    # URL do banco de dados (SQLite / PostgreSQL)
+    database_url: str = os.getenv("DATABASE_URL", "sqlite:///data/agroclima.db")
+    # Chave secreta para JWT
+    secret_key: str = os.getenv("SECRET_KEY", "agroclima-secret-saas-token-key-2026-very-secure")
 
 
 # =====================================================================
@@ -344,6 +385,18 @@ class AppConfig:
     @property
     def dry_run(self) -> bool:
         return self.system.dry_run
+
+    @property
+    def environment(self) -> str:
+        return self.system.environment
+
+    @property
+    def database_url(self) -> str:
+        return self.system.database_url
+
+    @property
+    def secret_key(self) -> str:
+        return self.system.secret_key
 
 
 # Instância global Singleton exportada para todo o projeto

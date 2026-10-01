@@ -18,12 +18,16 @@ from typing import Generator
 from sqlalchemy import create_engine
 from sqlalchemy.orm import declarative_base, sessionmaker, Session
 
+from agrimonitor.config import CONFIG
+
 # Garante que o diretório 'data' exista para armazenar o banco SQLite
 DATA_DIR = Path("data")
 DATA_DIR.mkdir(exist_ok=True)
 
-# URL do banco de dados: por padrão utiliza SQLite local
-DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{DATA_DIR / 'agroclima.db'}")
+# URL do banco de dados: obtida a partir do ambiente ativo gerenciado pelo CONFIG
+DATABASE_URL = CONFIG.database_url
+if DATABASE_URL.startswith("postgresql://"):
+    DATABASE_URL = DATABASE_URL.replace("postgresql://", "postgresql+psycopg2://", 1)
 
 # Configuração do Engine do SQLAlchemy
 # Para SQLite, 'check_same_thread=False' é obrigatório para permitir que o FastAPI

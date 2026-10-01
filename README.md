@@ -184,28 +184,48 @@ Acesse no seu navegador: **[http://localhost:8000](http://localhost:8000)**
 
 ## Testes Automatizados
 
-A suíte conta com 23 testes unitários cobrindo todos os módulos do sistema com mocks para APIs externas:
+A suíte conta com **33 testes unitários e de integração** cobrindo todos os módulos do sistema (analisador agronômico, autenticação JWT, multi-tenancy, integração com Mercado Pago e falhas de rede):
 
 ```bash
 uv run pytest -v
-# ou
-python -m pytest -v
 ```
 
 ---
 
-## Segurança
+## Deploy e Prontidão para Nuvem (Docker & PaaS)
 
-- **Zero Hardcoded Secrets:** Nenhuma credencial de API, senha SMTP ou token de bot permanece no código-fonte.
-- **Validação Antecipada:** Configurações faltantes em canais ativos disparam alertas de erro informativos antes do início do fluxo.
-- **Proteção do Git:** Arquivos sensíveis (`.env`, `logs/*.json`) são devidamente ignorados no [.gitignore](file:///.gitignore).
+O AgroClima está 100% contêinerizado e preparado para deploy em qualquer provedor de nuvem (Render, Railway, AWS ECS/App Runner, DigitalOcean ou VPS):
+
+### 1. Rodando com Docker Compose (API + PostgreSQL 16)
+Para subir o ambiente completo de produção localmente com PostgreSQL gerenciado e volume persistente:
+
+```bash
+docker compose up --build -d
+```
+* Acesse: **http://localhost:8000**
+* O banco PostgreSQL subirá automaticamente na porta `5432` com healthchecks configurados.
+
+### 2. Deploy em 1 Clique no Render
+O repositório já inclui o arquivo [render.yaml](file:///render.yaml). Basta conectar o repositório no [Render.com](https://render.com) e o Blueprint criará a API FastAPI e a instância de PostgreSQL automaticamente.
 
 ---
 
-## Roadmap para SaaS Comercial
+## Segurança & Compliance
 
-- [ ] **Interface Web / Dashboard:** Painel gerencial moderno para visualização geográfica e gráficos climáticos.
-- [ ] **Banco de Dados Relacional:** Migração do estado e histórico meteorológico para PostgreSQL / SQLite.
-- [ ] **Múltiplas Fazendas Dinâmicas:** Cadastro multi-tenant de clientes com gestão de talhões e culturas específicas.
-- [ ] **API REST / Webhooks:** Integração bidirecional com ERPs agrícolas e estações meteorológicas IoT locais.
-- [ ] **Autenticação e Perfis de Acesso:** Controle de acesso RBAC para consultores agronômicos e operadores de campo.
+- **Zero Hardcoded Secrets:** Nenhuma credencial de API, senha SMTP ou chave privada permanece no código-fonte ou no repositório Git.
+- **Isolamento de Ambientes:** Separação estrita via `.env.base`, `.env.development`, `.env.test` e `.env.production`.
+- **CORS Restrito:** Suporte a restrição de domínios corporativos autorizados via `CORS_ORIGINS`.
+- **LGPD & Criptografia:** Senhas com hash irreversível PBKDF2-HMAC-SHA256 (NIST) e tokens JWT assinados com HS256.
+
+---
+
+## Roadmap e Recursos Concluídos
+
+- [x] **Interface Web / Dashboard:** Painel gerencial moderno com tema escuro e glassmorphism.
+- [x] **Banco de Dados Relacional:** Suporte a SQLite local e PostgreSQL em nuvem via SQLAlchemy.
+- [x] **Múltiplas Fazendas Dinâmicas:** Cadastro multi-tenant de clientes com gestão de talhões e culturas específicas.
+- [x] **Autenticação e Perfis de Acesso:** Tokens digitais JWT com renovação segura.
+- [x] **Monetização e Faturamento SaaS:** Cobranças Pix dinâmicas integradas ao Mercado Pago e Webhooks.
+- [x] **Worker Agendado:** Disparo matinal automático de boletins no WhatsApp para assinantes Pro.
+- [x] **Contêinerização:** Dockerfile leve com usuário non-root e docker-compose com PostgreSQL.
+
