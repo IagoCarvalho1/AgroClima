@@ -976,6 +976,7 @@ function navigateSection(sectionId, event) {
     dashboard: 'navDashboard',
     properties: 'navProperties',
     datascience: 'navDataScience',
+    'alerts-history': 'navAlertsHistory',
     reports: 'navReports',
     settings: 'navSettings',
   };
@@ -1000,6 +1001,8 @@ function navigateSection(sectionId, event) {
     openPropertiesView();
   } else if (sectionId === 'datascience') {
     openDataScienceModal();
+  } else if (sectionId === 'alerts-history') {
+    openAlertsHistorySection();
   } else if (sectionId === 'reports') {
     openReportsModal();
   } else if (sectionId === 'settings') {
@@ -1201,3 +1204,318 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }, 30000);
 });
+
+// =====================================================================
+// 💳 GESTÃO DE PLANOS, CHECKOUT E UPGRADE DE ASSINATURA (SAAS)
+// =====================================================================
+const billingModalOverlay = document.getElementById('billingModalOverlay');
+const pricingGrid = document.getElementById('pricingGrid');
+const checkoutPixPanel = document.getElementById('checkoutPixPanel');
+const checkoutInstructions = document.getElementById('checkoutInstructions');
+const pixCodeInput = document.getElementById('pixCodeInput');
+
+let currentActivePaymentId = null;
+
+/**
+ * Abre o modal de faturamento e busca os planos atualizados na API.
+ */
+async function openBillingModal() {
+  if (!billingModalOverlay) return;
+  billingModalOverlay.style.display = 'flex';
+  if (checkoutPixPanel) checkoutPixPanel.style.display = 'none';
+
+  try {
+    const plans = await authFetch('/api/billing/plans');
+    renderPricingGrid(plans);
+  } catch (err) {
+    console.error('Erro ao carregar vitrine de planos:', err);
+    showToast('Não foi possível carregar os planos no momento.', 'error');
+  }
+}
+
+/**
+ * Fecha o modal de faturamento.
+ */
+function closeBillingModal() {
+  if (billingModalOverlay) billingModalOverlay.style.display = 'none';
+}
+
+/**
+ * Renderiza os cards de planos na grade visual.
+ */
+function renderPricingGrid(plans) {
+  if (!pricingGrid) return;
+  pricingGrid.innerHTML = '';
+
+  const userPlan = currentUser ? currentUser.planId : 'free';
+
+  plans.forEach(plan => {
+    const isCurrent = userPlan === plan.id;
+    const isPro = plan.id === 'pro';
+
+    const card = document.createElement('div');
+    card.className = `pricing-card ${isPro ? 'featured' : ''}`;
+
+    let badgeHtml = '';
+    if (isPro) {
+      badgeHtml = `<div class="pricing-badge-popular">Mais Popular</div>`;
+    }
+
+    const channelsText = plan.allowed_channels.includes('whatsapp')
+      ? 'Alertas WhatsApp + Telegram + E-mail'
+      : (plan.allowed_channels.includes('telegram') ? 'Alertas Telegram + E-mail' : 'Acesso Painel Web');
+
+    card.innerHTML = `
+      ${badgeHtml}
+      <div>
+        <div class="pricing-title">${plan.name}</div>
+        <div class="pricing-price">${plan.price_formatted}</div>
+        <div class="pricing-desc">${plan.description}</div>
+        <ul class="pricing-features">
+          <li><span class="check">✓</span> Até <strong>${plan.max_farms}</strong> propriedades</li>
+          <li><span class="check">✓</span> ${channelsText}</li>
+          <li><span class="check">✓</span> Modelos de Pulverização & Vento</li>
+          <li><span class="check">✓</span> Histórico e Previsão de 7 dias</li>
+        </ul>
+      </div>
+      <div>
+        <button class="btn-plan-action ${isCurrent ? 'current' : 'upgrade'}" 
+                onclick="${isCurrent ? '' : `initiateCheckout('${plan.id}')`}">
+          ${isCurrent ? 'Plano Atual' : (plan.price_cents === 0 ? 'Plano Gratuito' : 'Fazer Upgrade')}
+        </button>
+      </div>
+    `;
+
+    pricingGrid.appendChild(card);
+  });
+}
+
+/**
+ * Inicia o checkout PIX ao clicar em fazer upgrade.
+ */
+async function initiateCheckout(planId) {
+  showLoading(true, 'Gerando cobrança instantânea via Pix...');
+  try {
+    const res = await authFetch('/api/billing/checkout', {
+      method: 'POST',
+      body: JSON.stringify({
+        plan_id: planId,
+        payment_method: 'pix',
+        phone_number: '+5561999999999',
+      }),
+    });
+
+    currentActivePaymentId = res.payment_id;
+
+    if (checkoutPixPanel) {
+      checkoutPixPanel.style.display = 'block';
+      checkoutInstructions.textContent = res.instructions;
+      pixCodeInput.value = res.pix_code;
+
+      const qrContainer = document.getElementById('pixQrCodeContainer');
+      const qrImg = document.getElementById('pixQrCodeImg');
+      if (qrContainer && qrImg) {
+        if (res.pix_qr_base64) {
+          qrImg.src = `data:image/png;base64,${res.pix_qr_base64}`;
+          qrContainer.style.display = 'block';
+        } else {
+          qrContainer.style.display = 'none';
+        }
+      }
+
+      checkoutPixPanel.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    showToast(`Cobrança Pix gerada com sucesso para o ${res.plan_name}!`, 'info');
+  } catch (err) {
+    showToast(`Erro ao iniciar checkout: ${err.message}`, 'error');
+  } finally {
+    showLoading(false);
+  }
+}
+
+/**
+ * Copia a chave Pix copia e cola para a área de transferência.
+ */
+function copyPixCode() {
+  if (!pixCodeInput) return;
+  pixCodeInput.select();
+  navigator.clipboard.writeText(pixCodeInput.value).then(() => {
+    showToast('📋 Chave Pix copiada para a área de transferência!', 'info');
+  }).catch(() => {
+    showToast('Chave Pix selecionada. Pressione Ctrl+C para copiar.', 'info');
+  });
+}
+
+/**
+ * Simula a confirmação imediata do pagamento (para demonstrações e testes rápidos).
+ */
+async function simulateConfirmPayment() {
+  if (!currentActivePaymentId) {
+    showToast('Nenhuma transação ativa para confirmação.', 'error');
+    return;
+  }
+
+  showLoading(true, 'Verificando liquidação do Pix junto ao Banco Central...');
+  try {
+    const res = await authFetch(`/api/billing/confirm-test-payment/${currentActivePaymentId}`, {
+      method: 'POST',
+    });
+
+    if (res.success) {
+      showToast('🎉 Pagamento aprovado! Seu plano foi atualizado com sucesso.', 'info');
+      closeBillingModal();
+
+      // Atualiza o perfil logado no frontend
+      if (currentUser) {
+        currentUser.planId = res.new_plan_id;
+        currentUser.planName = res.new_plan_id === 'pro' ? 'Produtor Pro' : 'Agro Enterprise';
+        currentUser.maxFarms = res.new_plan_id === 'pro' ? 5 : 999;
+
+        localStorage.setItem(USER_KEY, JSON.stringify(currentUser));
+        updateUserInterface();
+        loadFarms();
+      }
+    }
+  } catch (err) {
+    showToast(`Falha na confirmação: ${err.message}`, 'error');
+  } finally {
+    showLoading(false);
+  }
+}
+
+/**
+ * =====================================================================
+ * 🛡️ MÓDULO DE HISTÓRICO CORPORATIVO DE ALERTAS (POSTGRESQL)
+ * =====================================================================
+ */
+
+/**
+ * Abre e rola suavemente até a seção de histórico de alertas a partir da sidebar.
+ */
+function openAlertsHistorySection() {
+  const panel = document.getElementById('alertsHistoryPanel');
+  const btnText = document.getElementById('btnToggleAlertHistoryText');
+  if (panel) {
+    panel.style.display = 'block';
+    if (btnText) btnText.textContent = 'Ocultar Histórico';
+  }
+  const wrapper = document.getElementById('alertsSectionWrapper');
+  if (wrapper) {
+    wrapper.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    wrapper.style.transition = 'filter 0.3s';
+    wrapper.style.filter = 'drop-shadow(0 0 15px rgba(239, 68, 68, 0.4))';
+    setTimeout(() => { wrapper.style.filter = 'none'; }, 1000);
+  }
+  loadAlertsHistory();
+}
+
+/**
+ * Alterna a visibilidade do painel de histórico de alertas na dashboard.
+ */
+function toggleAlertsHistoryView() {
+  const panel = document.getElementById('alertsHistoryPanel');
+  const btnText = document.getElementById('btnToggleAlertHistoryText');
+  if (!panel) return;
+
+  if (panel.style.display === 'none' || panel.style.display === '') {
+    panel.style.display = 'block';
+    if (btnText) btnText.textContent = 'Ocultar Histórico';
+    loadAlertsHistory();
+  } else {
+    panel.style.display = 'none';
+    if (btnText) btnText.textContent = 'Ver Histórico Corporativo';
+  }
+}
+
+/**
+ * Carrega a listagem de alertas persistidos no banco de dados via GET /api/alerts/history.
+ */
+async function loadAlertsHistory() {
+  const tbody = document.getElementById('alertsHistoryTableBody');
+  const counterBadge = document.getElementById('navAlertsCounter');
+  if (!tbody) return;
+
+  tbody.innerHTML = `
+    <tr>
+      <td colspan="6" style="padding: 20px; text-align: center; color: #94a3b8;">
+        <span>🔄 Consultando histórico persistido no banco PostgreSQL...</span>
+      </td>
+    </tr>
+  `;
+
+  try {
+    const records = await authFetch('/api/alerts/history?limit=50');
+    if (!Array.isArray(records) || records.length === 0) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="6" style="padding: 24px; text-align: center; color: #64748b;">
+            <div style="font-size: 24px; margin-bottom: 6px;">🍃</div>
+            Nenhum alerta crítico ou de atenção registrado no histórico até o momento.<br>
+            <span style="font-size: 11px; color: #94a3b8;">As condições climáticas das suas fazendas estão dentro da normalidade operacional.</span>
+          </td>
+        </tr>
+      `;
+      if (counterBadge) counterBadge.style.display = 'none';
+      return;
+    }
+
+    if (counterBadge) {
+      counterBadge.textContent = records.length;
+      counterBadge.style.display = 'inline-block';
+    }
+
+    tbody.innerHTML = '';
+    records.forEach((item) => {
+      const tr = document.createElement('tr');
+      tr.style.borderBottom = '1px solid rgba(255, 255, 255, 0.05)';
+      tr.style.transition = 'background 0.2s';
+      tr.onmouseenter = () => { tr.style.background = 'rgba(255, 255, 255, 0.03)'; };
+      tr.onmouseleave = () => { tr.style.background = 'transparent'; };
+
+      const isCritical = item.severity === 'CRÍTICO';
+      const badgeColor = isCritical
+        ? 'background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4);'
+        : 'background: rgba(245, 158, 11, 0.2); color: #fde68a; border: 1px solid rgba(245, 158, 11, 0.4);';
+
+      const msgsHtml = (item.messages || [])
+        .map(m => `<div style="margin-bottom: 2px;">• ${escapeHtml(m)}</div>`)
+        .join('');
+
+      tr.innerHTML = `
+        <td style="padding: 10px 8px; font-weight: 600; color: #f1f5f9; white-space: nowrap;">
+          📅 ${item.forecast_date}
+        </td>
+        <td style="padding: 10px 8px; color: #38bdf8; font-weight: 500;">
+          🌾 ${escapeHtml(item.farm_name)}
+        </td>
+        <td style="padding: 10px 8px; white-space: nowrap;">
+          <span style="display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; ${badgeColor}">
+            ${isCritical ? '🚨 ' : '⚠️ '}${item.severity}
+          </span>
+        </td>
+        <td style="padding: 10px 8px; color: #e2e8f0; font-size: 12px; line-height: 1.4;">
+          ${msgsHtml || 'Condição de atenção registrada.'}
+        </td>
+        <td style="padding: 10px 8px; color: #94a3b8; font-size: 11px; white-space: nowrap;">
+          📡 ${escapeHtml(item.dispatched_channels)}
+        </td>
+        <td style="padding: 10px 8px; color: #64748b; font-size: 11px; white-space: nowrap;">
+          ⏱️ ${item.sent_at_str}
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+  } catch (err) {
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="6" style="padding: 20px; text-align: center; color: #f87171;">
+          ⚠️ Erro ao consultar histórico: ${escapeHtml(err.message)}
+        </td>
+      </tr>
+    `;
+  }
+}
+
+

@@ -1,0 +1,13 @@
+Verification Task Scratchpad
+Goal
+Verify weather strip buttons styling ('Radiação', 'Cobertura', 'Chuva', 'Umidade'):
+
+Unselected: dark translucent glass background (rgba(255, 255, 255, 0.04)) with fine border (rgba(255, 255, 255, 0.08)).
+Active: bright emerald/cyan gradient with glowing border.
+Capture screenshot of operations hero card showing weather strip styling.
+Checklist
+ Read browser page DOM / state
+ Confirm weather strip buttons visible
+ Verify active vs unselected button styling (Active 'Radiação' has bright emerald gradient & glowing border, while unselected 'Cobertura', 'Chuva', and 'Umidade' have dark translucent glass background rgba(255, 255, 255, 0.04) and subtle border rgba(255, 255, 255, 0.08))
+ Capture screenshot of hero card (weather_strip_styling_1788545678155.png)
+ Final summary

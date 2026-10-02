@@ -1,11 +1,21 @@
 """Motor de Regras de Negócio e Análise de Risco Agronômico.
 
-Este módulo implementa a inteligência do AgroClima:
-1. Padrão Strategy: cada risco agronômico (chuva, vento, temperatura) é uma regra independente (AgronomicRule).
-2. Avaliação de Riscos Operacionais: identifica condições desfavoráveis para pulverização (deriva de vento),
-   risco de encharcamento/atolamento de máquinas e extremos de temperatura (geada ou calor).
-3. Formatação do Boletim: formata os relatórios tanto em texto com emojis (para Telegram/WhatsApp)
-   quanto em estruturas de dados para a API Web.
+💡 O QUE É ESTE ARQUIVO? (EXPLICAÇÃO PARA LEIGOS)
+Pense neste arquivo como o 'Agrônomo Especialista Virtual' do AgroClima.
+- A API do satélite apenas nos entrega números frios: "Amanhã vai fazer 24 km/h de vento e 35mm de chuva".
+- O produtor rural não quer só números, ele quer saber:
+  "Eu posso ligar o trator para passar defensivo na lavoura ou o veneno vai voar para o vizinho?"
+  "Eu posso entrar com a colheitadeira pesada ou ela vai atolar no barro?"
+  "Vai ter geada que pode matar os pés de café?"
+
+Este arquivo pega as previsões climáticas, passa por um filtro de regras agronômicas
+e cospe alertas operacionais inteligentes com alertas coloridos (Verde/Amarelo/Vermelho)!
+
+🏗️ PADRÃO DE DESIGN UTILIZADO: Strategy Pattern
+Cada risco agrícola é uma 'Regra' independente:
+- RainRule: Avalia risco de barro e atolamento de máquinas.
+- WindRule: Avalia risco de deriva (vento forte estragando a pulverização).
+- TemperatureRule: Avalia risco de geada congelante ou estresse térmico por calor extremo.
 """
 
 from __future__ import annotations
@@ -27,36 +37,32 @@ class AgronomicAnalysisError(Exception):
     pass
 
 
-# =====================================================================
-# Interface Base para Regras Agronômicas (Design Pattern: Strategy)
-# =====================================================================
-
+# ==============================================================================
+# 1. CLASSE BASE ABSTRATA DAS REGRAS (O CONTRATO)
+# ==============================================================================
 class AgronomicRule(ABC):
-    """Classe base abstrata para todas as regras de avaliação agronômica.
+    """Classe 'mãe' de todas as regras agronômicas.
 
-    Para criar uma nova regra (ex: Risco de Pragas, Déficit Hídrico), basta criar
-    uma nova classe herdando de AgronomicRule e implementar o método evaluate().
+    Garante que qualquer regra nova (ex: 'RiscoDePragas' ou 'SecaProlongada')
+    tenha obrigatoriamente a função 'evaluate', recebendo a previsão do dia e devolvendo:
+    - O nível de perigo: INFO (normal), ATENÇÃO (cuidado) ou CRÍTICO (perigo grave).
+    - As mensagens explicando o porquê daquele perigo.
     """
 
     @abstractmethod
     def evaluate(self, forecast: DailyForecast, config: AppConfig) -> tuple[AlertSeverity, list[str]]:
-        """Avalia a previsão meteorológica de um dia e retorna:
-        - AlertSeverity: nível de risco (INFO, ATENÇÃO, CRÍTICO).
-        - list[str]: lista com as mensagens explicativas do alerta.
-        """
         pass
 
 
-# =====================================================================
-# Implementações Concretas das Regras
-# =====================================================================
-
+# ==============================================================================
+# 2. REGRA 1: CHUVA E TRAFEGABILIDADE DO SOLO (RainRule)
+# ==============================================================================
 class RainRule(AgronomicRule):
     """Avaliação de chuva intensa e acumulada.
 
-    Impactos práticos no campo:
-    - Acumulados médios/altos afetam a trafegabilidade de tratores e colheitadeiras pesadas.
-    - Acumulados críticos causam encharcamento severo e perda de adubo por lixiviação.
+    💡 O que significa para o produtor rural:
+    - Chuva moderada (>= 30mm): O solo fica barrento. Tratores pesados podem patinar ou atolar.
+    - Chuva torrencial (>= 60mm): Risco de erosão, enxurrada e perda dos adubos aplicados.
     """
 
     def evaluate(self, forecast: DailyForecast, config: AppConfig) -> tuple[AlertSeverity, list[str]]:
@@ -64,7 +70,7 @@ class RainRule(AgronomicRule):
         messages: list[str] = []
         severity = AlertSeverity.INFO
 
-        # Nível Crítico: chuva torrencial acima do limiar crítico (padrão: 60mm)
+        # Nível Crítico: Chuva torrencial
         if forecast.precipitation_sum_mm >= t.rain_critical_mm:
             severity = AlertSeverity.CRITICAL
             messages.append(
@@ -72,7 +78,7 @@ class RainRule(AgronomicRule):
                 f"(Limite Crítico: {t.rain_critical_mm:.1f} mm). "
                 "Condição meteorológica significativamente adversa com risco severo de encharcamento e paralisação de maquinário."
             )
-        # Nível de Atenção: chuva moderada a forte acima do limiar de aviso (padrão: 30mm)
+        # Nível de Atenção: Solo barrento
         elif forecast.precipitation_sum_mm >= t.rain_warning_mm:
             severity = AlertSeverity.WARNING
             messages.append(
@@ -84,13 +90,16 @@ class RainRule(AgronomicRule):
         return severity, messages
 
 
+# ==============================================================================
+# 3. REGRA 2: VENTO E DERIVA EM PULVERIZAÇÕES (WindRule)
+# ==============================================================================
 class WindRule(AgronomicRule):
-    """Avaliação de rajadas de vento e risco de deriva operacional.
+    """Avaliação de rajadas de vento e janela de aplicação de defensivos.
 
-    Impactos práticos no campo:
-    - Vento acima de 20 km/h: as gotas de pulverização de defensivos são arrastadas para fora do talhão (deriva).
-      Isso causa contaminação de áreas vizinhas e desperdício de defensivos agrícolas caros.
-    - Vento crítico (acima de 40 km/h): risco mecânico de quebra de plantas e danos estruturais.
+    💡 O que significa para o produtor rural:
+    - O defensivo agrícola custa caro. Se o vento estiver acima de 20 km/h, o veneno
+      não cai na planta: ele vira uma névoa que vai embora para a fazenda vizinha (deriva).
+    - Acima de 40 km/h: Vento perigoso que pode quebrar galhos e tombar plantas adultas.
     """
 
     def evaluate(self, forecast: DailyForecast, config: AppConfig) -> tuple[AlertSeverity, list[str]]:
@@ -98,7 +107,7 @@ class WindRule(AgronomicRule):
         messages: list[str] = []
         severity = AlertSeverity.INFO
 
-        # Vento Crítico
+        # Vento Crítico: Rajadas violentas
         if forecast.wind_speed_max_kmh >= t.wind_critical_kmh:
             severity = AlertSeverity.CRITICAL
             messages.append(
@@ -106,7 +115,7 @@ class WindRule(AgronomicRule):
                 f"(Limite Crítico: {t.wind_critical_kmh:.1f} km/h). "
                 "Condição meteorológica severa; alto risco de arraste mecânico e deriva extrema."
             )
-        # Vento de Atenção (Janela de Pulverização Inadequada)
+        # Vento de Atenção: Não pulverize agora!
         elif forecast.wind_speed_max_kmh >= t.wind_warning_kmh:
             severity = AlertSeverity.WARNING
             messages.append(
@@ -118,12 +127,16 @@ class WindRule(AgronomicRule):
         return severity, messages
 
 
+# ==============================================================================
+# 4. REGRA 3: TEMPERATURAS EXTREMAS, GEADA E CALOR (TemperatureRule)
+# ==============================================================================
 class TemperatureRule(AgronomicRule):
-    """Avaliação de extremos térmicos (risco de frio/geada ou estresse calórico).
+    """Avaliação de extremos de frio (geada) e calor (estresse térmico).
 
-    Impactos práticos no campo:
-    - Frio severo (<= 2°C): risco altíssimo de geada em culturas como café, milho safrinha e hortaliças.
-    - Calor extremo (>= 35°C ou 40°C): estresse hídrico/térmico e evaporação imediata de gotas na pulverização.
+    💡 O que significa para o produtor rural:
+    - Frio <= 2°C: Risco de formação de gelo nas folhas (geada). Pode queimar a lavoura inteira em uma noite.
+    - Calor >= 35°C: A planta fecha os poros para não desidratar e para de crescer; as gotas de defensivo
+      evaporam no ar antes de tocar na folha.
     """
 
     def evaluate(self, forecast: DailyForecast, config: AppConfig) -> tuple[AlertSeverity, list[str]]:
@@ -167,7 +180,7 @@ class TemperatureRule(AgronomicRule):
         return severity, messages
 
 
-# Lista de regras ativas padrão que o analisador executa
+# Lista de regras ativas padrão que o sistema executa por padrão
 DEFAULT_RULES: list[AgronomicRule] = [
     RainRule(),
     WindRule(),
@@ -175,25 +188,20 @@ DEFAULT_RULES: list[AgronomicRule] = [
 ]
 
 
-# =====================================================================
-# Analisador Orquestrador de Regras
-# =====================================================================
-
+# ==============================================================================
+# 5. O ANALISADOR MAESTRO (AgronomicAnalyzer)
+# ==============================================================================
 class AgronomicAnalyzer:
-    """Analisador de riscos meteorológicos para suporte à decisão do produtor rural."""
+    """Orquestrador que junta todas as regras e gera o relatório final."""
 
     def __init__(self, rules: Sequence[AgronomicRule] | None = None, config: AppConfig = CONFIG) -> None:
-        # Se nenhuma lista de regras for passada, utiliza as regras padrão
         self.rules = list(rules) if rules is not None else list(DEFAULT_RULES)
         self.config = config
 
     @staticmethod
     def _combine_severities(s1: AlertSeverity, s2: AlertSeverity) -> AlertSeverity:
-        """Compara dois níveis de alerta e mantém sempre o mais grave.
-
-        Ordem de prioridade: CRITICAL (2) > WARNING (1) > INFO (0).
-        Se um dia tiver vento WARNING e chuva CRITICAL, a classificação final do dia será CRITICAL.
-        """
+        """Pondera a gravidade: se um dia tiver vento 'ATENÇÃO' e geada 'CRÍTICO',
+        o dia é carimbado como 'CRÍTICO' (a prioridade mais severa sempre vence)."""
         priority = {
             AlertSeverity.INFO: 0,
             AlertSeverity.WARNING: 1,
@@ -202,14 +210,13 @@ class AgronomicAnalyzer:
         return s1 if priority[s1] >= priority[s2] else s2
 
     def analyze_forecast(self, forecasts: list[DailyForecast]) -> list[AgronomicAlert]:
-        """Aplica todas as regras cadastradas para cada dia da previsão meteorológica."""
+        """Varre dia por dia da previsão (ex: hoje, amanhã e depois) aplicando todas as regras."""
         alerts: list[AgronomicAlert] = []
 
         for item in forecasts:
             day_severity = AlertSeverity.INFO
             day_messages: list[str] = []
 
-            # Itera sobre cada regra cadastrada (chuva, vento, temperatura)
             for rule in self.rules:
                 try:
                     severity, messages = rule.evaluate(item, self.config)
@@ -220,7 +227,6 @@ class AgronomicAnalyzer:
                     logger.error("Erro na execução da regra %s: %s", rule.__class__.__name__, exc)
                     raise AgronomicAnalysisError(f"Falha na regra {rule.__class__.__name__}: {exc}") from exc
 
-            # Cria o alerta consolidado daquele dia
             day_alert = AgronomicAlert(
                 forecast_date=item.forecast_date,
                 severity=day_severity,
@@ -232,7 +238,7 @@ class AgronomicAnalyzer:
 
     @classmethod
     def analyze(cls, forecasts: list[DailyForecast]) -> list[AgronomicAlert]:
-        """Método de classe conveniente e retrocompatível."""
+        """Atalho prático para rodar a análise direto."""
         analyzer = cls()
         return analyzer.analyze_forecast(forecasts)
 
@@ -243,12 +249,11 @@ class AgronomicAnalyzer:
         farm: Farm | None = None,
         config: AppConfig = CONFIG,
     ) -> WeatherReport:
-        """Executa a análise e empacota tudo dentro de um objeto WeatherReport consolidado."""
+        """Monta o pacote completo (WeatherReport) com os dados da fazenda e da previsão."""
         analyzer = cls(config=config)
         alerts = analyzer.analyze_forecast(forecasts)
         now_str = datetime.now().strftime("%d/%m/%Y às %H:%M")
 
-        # Define os dados da fazenda alvo
         farm_name = farm.name if farm else config.farm.farm_name
         lat = farm.latitude if farm else config.farm.latitude
         lon = farm.longitude if farm else config.farm.longitude
@@ -266,7 +271,7 @@ class AgronomicAnalyzer:
 
     @staticmethod
     def format_text_message(report: WeatherReport) -> str:
-        """Formata o relatório com layout amigável e emojis para envio via Telegram, WhatsApp ou E-mail."""
+        """Monta o texto bonitinho com emojis para mandar no WhatsApp ou Telegram do produtor!"""
         lines: list[str] = [
             "🌾 *BOLETIM AGROCLIMÁTICO DIÁRIO* 🌾",
             f"📍 *Local:* {report.farm_name}",
@@ -274,7 +279,6 @@ class AgronomicAnalyzer:
             "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
         ]
 
-        # Itera dia a dia emparelhando a previsão meteorológica com o respectivo alerta
         for fc, al in zip(report.forecasts, report.alerts):
             date_fmt = fc.forecast_date.strftime("%d/%m")
             lines.append(f"\n📅 *Previsão para {date_fmt}:*")
@@ -282,7 +286,6 @@ class AgronomicAnalyzer:
             lines.append(f"  🌧️ Precipitação: {fc.precipitation_sum_mm:.1f} mm (Prob: {fc.rain_probability_pct}%)")
             lines.append(f"  💨 Vento Máx: {fc.wind_speed_max_kmh:.1f} km/h")
 
-            # Se houver alertas gerados para o dia, lista os avisos ao gerente
             if al.has_alerts:
                 header_icon = "🚨" if al.severity == AlertSeverity.CRITICAL else "⚠️"
                 lines.append(f"\n  {header_icon} *AVISOS AO GERENTE DE CAMPO [{al.severity.value}]:*")

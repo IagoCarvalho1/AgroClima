@@ -1,15 +1,21 @@
-"""Módulo de Notificação e Disparo de Alertas Multi-Canal com suporte a Dry-Run.
+"""Módulo de Notificação e Disparo de Alertas Multi-Canal (E-mail, WhatsApp e Telegram).
 
-Este módulo gerencia o envio das previsões e alertas para diferentes plataformas:
-- E-mail via SMTP (com autenticação e TLS)
-- WhatsApp via Twilio API
-- Telegram via Telegram Bot API
+💡 O QUE É ESTE ARQUIVO? (EXPLICAÇÃO PARA LEIGOS)
+Pense neste arquivo como a 'Central Telefônica e Carteiro' do AgroClima.
+- Depois que o satélite entregou a previsão e o analisador calculou os riscos de geada ou chuva,
+  alguém precisa levar essa mensagem até a mão do fazendeiro.
+- Este arquivo sabe falar a língua de 3 canais de comunicação diferentes:
+  1. E-mail: Conecta no servidor SMTP seguro com criptografia TLS.
+  2. WhatsApp: Conecta na API oficial corporativa da Twilio para enviar mensagens no celular.
+  3. Telegram: Conversa diretamente com o bot oficial do Telegram via API HTTP.
 
-Princípios Arquiteturais:
-1. BaseNotifier: Interface comum para todos os canais de disparo.
-2. Isolamento de Falhas: Se um canal falhar (ex: Telegram sem internet),
-   os demais canais (E-mail e WhatsApp) continuam enviando normalmente.
-3. Suporte a DRY-RUN: Quando ativado, simula o disparo em log sem gastar mensagens reais.
+🛡️ PRINCÍPIO DE ISOLAMENTO DE FALHAS (RESILIÊNCIA):
+Se a operadora do WhatsApp estiver fora do ar ou o Telegram der erro, o sistema NÃO trava!
+Ele registra o problema em log e continua a entrega pelos outros canais que estiverem funcionando.
+
+🧪 SUPORTE A DRY-RUN (MODO SEGURO):
+Durante testes locais ou de desenvolvimento, o sistema finge que enviou a mensagem e apenas
+anota no log. Isso evita que você gaste créditos em dólares da Twilio à toa enquanto desenvolve!
 """
 
 from __future__ import annotations
@@ -34,47 +40,45 @@ class NotificationError(Exception):
     pass
 
 
-# =====================================================================
-# Interface Base de Notificadores
-# =====================================================================
-
+# ==============================================================================
+# 1. CLASSE BASE DOS CANAIS (O CONTRATO UNIVERSAL)
+# ==============================================================================
 class BaseNotifier(ABC):
-    """Classe base abstrata para qualquer canal de notificação."""
+    """Interface padrão: qualquer canal novo (ex: SMS, Discord, Slack)
+    só precisa herdar desta classe e implementar a função 'send'."""
 
     @abstractmethod
     def send(self, message: str, subject: str = "", report: WeatherReport | None = None) -> bool:
-        """Envia mensagem pelo canal específico. Retorna True em caso de sucesso e False em falha."""
         pass
 
 
-# =====================================================================
-# Implementações dos Canais de Envio
-# =====================================================================
-
+# ==============================================================================
+# 2. CANAL 1: E-MAIL CORPORATIVO (SMTP COM TLS)
+# ==============================================================================
 class EmailNotifier(BaseNotifier):
-    """Canal de notificação por E-mail utilizando protocolo SMTP e TLS."""
+    """Envia o boletim meteorológico formatado diretamente na caixa de entrada do produtor."""
 
     def __init__(self, config: AppConfig = CONFIG) -> None:
         self.config = config
 
     def send(self, message: str, subject: str = "", report: WeatherReport | None = None) -> bool:
         cfg = self.config.email
-        # Se o canal estiver desativado no .env, encerra silenciosamente
+        # Se estiver desligado no .env, encerra sem dar erro
         if not cfg.enabled:
-            logger.info("[E-mail] Notificações desabilitadas nas configurações.")
+            logger.info("[E-mail] Notificações por e-mail desabilitadas no arquivo de configuração.")
             return False
 
-        # Modo de simulação (Dry-run): Apenas registra o log sem conectar ao SMTP
+        # Modo de simulação: apenas anota no log sem gastar conexão de rede
         if self.config.system.dry_run:
             logger.info("[DRY-RUN] [E-mail] Mensagem simulada com sucesso para: %s | Assunto: %s", cfg.recipients, subject)
             return True
 
-        # Validação de credenciais preenchidas
+        # Validação preventiva de credenciais
         if not (cfg.smtp_user and cfg.smtp_password and cfg.recipients):
-            logger.warning("[E-mail] Credenciais ou destinatários incompletos. Disparo ignorado.")
+            logger.warning("[E-mail] E-mail remetente ou destinatários vazios. Envio cancelado.")
             return False
 
-        # Montagem do e-mail com cabeçalhos MIME padrão
+        # Montagem da carta digital (padrão MIME Multipart com suporte a caracteres acentuados utf-8)
         msg = MIMEMultipart("alternative")
         msg["Subject"] = subject or "Boletim AgroClima"
         msg["From"] = cfg.smtp_user
@@ -85,19 +89,22 @@ class EmailNotifier(BaseNotifier):
             logger.info("[E-mail] Conectando ao servidor SMTP %s:%s...", cfg.smtp_server, cfg.smtp_port)
             with smtplib.SMTP(cfg.smtp_server, cfg.smtp_port, timeout=20) as server:
                 server.ehlo()
-                server.starttls()   # Inicia criptografia TLS segura
+                server.starttls()   # Liga a criptografia TLS para que ninguém intercepte a mensagem
                 server.ehlo()
                 server.login(cfg.smtp_user, cfg.smtp_password)
                 server.sendmail(cfg.smtp_user, cfg.recipients, msg.as_string())
-            logger.info("[E-mail] Disparado com sucesso para %s.", cfg.recipients)
+            logger.info("[E-mail] E-mail entregue com sucesso para %s.", cfg.recipients)
             return True
         except Exception as exc:
             logger.error("[E-mail] Falha no disparo via SMTP: %s", exc, exc_info=True)
             return False
 
 
+# ==============================================================================
+# 3. CANAL 2: WHATSAPP (TWILIO BUSINESS API)
+# ==============================================================================
 class WhatsAppNotifier(BaseNotifier):
-    """Canal de envio para WhatsApp utilizando a API oficial da Twilio."""
+    """Envia os alertas matinais no WhatsApp do fazendeiro."""
 
     def __init__(self, config: AppConfig = CONFIG) -> None:
         self.config = config
@@ -105,36 +112,39 @@ class WhatsAppNotifier(BaseNotifier):
     def send(self, message: str, subject: str = "", report: WeatherReport | None = None) -> bool:
         cfg = self.config.whatsapp
         if not cfg.enabled:
-            logger.info("[WhatsApp] Notificações desabilitadas nas configurações.")
+            logger.info("[WhatsApp] Notificações por WhatsApp desabilitadas nas configurações.")
             return False
 
         if self.config.system.dry_run:
-            logger.info("[DRY-RUN] [WhatsApp] Mensagem simulada para %s.", cfg.recipient)
+            logger.info("[DRY-RUN] [WhatsApp] Alerta simulado com sucesso para o número %s.", cfg.recipient)
             return True
 
         if not (cfg.twilio_sid and cfg.twilio_token and cfg.recipient):
-            logger.warning("[WhatsApp] Credenciais Twilio incompletas. Disparo ignorado.")
+            logger.warning("[WhatsApp] Credenciais da Twilio incompletas. Envio ignorado.")
             return False
 
         try:
             from twilio.rest import Client
 
             client = Client(cfg.twilio_sid, cfg.twilio_token)
-            # Envia a mensagem com prefixo padrão da Twilio 'whatsapp:'
+            # A API da Twilio exige o prefixo 'whatsapp:' no número de telefone
             sent_msg = client.messages.create(
                 body=message,
                 from_=f"whatsapp:{cfg.twilio_from}",
                 to=f"whatsapp:{cfg.recipient}",
             )
-            logger.info("[WhatsApp] Mensagem enviada com sucesso! SID: %s", sent_msg.sid)
+            logger.info("[WhatsApp] Mensagem entregue com sucesso! Código SID: %s", sent_msg.sid)
             return True
         except Exception as exc:
-            logger.error("[WhatsApp] Falha no disparo via Twilio: %s", exc, exc_info=True)
+            logger.error("[WhatsApp] Falha no envio pelo WhatsApp Twilio: %s", exc, exc_info=True)
             return False
 
 
+# ==============================================================================
+# 4. CANAL 3: TELEGRAM BOT (HTTP API)
+# ==============================================================================
 class TelegramNotifier(BaseNotifier):
-    """Canal de envio de mensagens para o Telegram via Bot HTTP API."""
+    """Envia o boletim para um grupo ou canal privado no Telegram usando um Bot oficial."""
 
     def __init__(self, config: AppConfig = CONFIG) -> None:
         self.config = config
@@ -142,18 +152,18 @@ class TelegramNotifier(BaseNotifier):
     def send(self, message: str, subject: str = "", report: WeatherReport | None = None, parse_mode: str = "Markdown") -> bool:
         cfg = self.config.telegram
         if not cfg.enabled:
-            logger.info("[Telegram] Notificações desabilitadas nas configurações.")
+            logger.info("[Telegram] Notificações do Telegram desabilitadas nas configurações.")
             return False
 
         if self.config.system.dry_run:
-            logger.info("[DRY-RUN] [Telegram] Mensagem simulada para chat %s.", cfg.chat_id)
+            logger.info("[DRY-RUN] [Telegram] Mensagem simulada com sucesso para o chat %s.", cfg.chat_id)
             return True
 
         if not (cfg.bot_token and cfg.chat_id):
-            logger.warning("[Telegram] Token do Bot ou Chat ID não configurados. Disparo ignorado.")
+            logger.warning("[Telegram] Token do Bot ou Chat ID não preenchidos. Envio ignorado.")
             return False
 
-        # Endpoint oficial de envio de mensagens do Telegram Bot API
+        # Endpoint público oficial de envio de mensagens do Telegram
         url = f"https://api.telegram.org/bot{cfg.bot_token}/sendMessage"
         payload = {
             "chat_id": cfg.chat_id,
@@ -165,31 +175,27 @@ class TelegramNotifier(BaseNotifier):
             response = requests.post(url, json=payload, timeout=20)
             data = response.json()
 
-            # O Telegram retorna status 200 e campo 'ok': True quando a mensagem é entregue
+            # O Telegram retorna status 200 e 'ok': True quando o bot entrega o texto
             if response.status_code == 200 and data.get("ok"):
-                logger.info("[Telegram] Mensagem enviada com sucesso para o chat %s!", cfg.chat_id)
+                logger.info("[Telegram] Mensagem entregue com sucesso para o chat %s!", cfg.chat_id)
                 return True
             else:
                 logger.error(
-                    "[Telegram] Falha ao enviar mensagem (status %s): %s",
+                    "[Telegram] Falha ao enviar para o Telegram (status %s): %s",
                     response.status_code,
                     data.get("description", response.text),
                 )
                 return False
         except Exception as exc:
-            logger.error("[Telegram] Erro no envio via Telegram: %s", exc, exc_info=True)
+            logger.error("[Telegram] Erro de rede ao comunicar com o Telegram: %s", exc, exc_info=True)
             return False
 
 
-# =====================================================================
-# Fachada Notifier (Agregador de Canais)
-# =====================================================================
-
+# ==============================================================================
+# 5. A FACHADA GERENCIAL (Notifier)
+# ==============================================================================
 class Notifier:
-    """Gerenciador central de notificações.
-
-    Agrega todos os canais configurados e os executa de forma independente.
-    """
+    """Gerente central que dispara mensagens para todos os canais ativos em uma única chamada."""
 
     def __init__(
         self,
@@ -208,10 +214,10 @@ class Notifier:
         )
 
     def dispatch_all(self, message: str, subject: str = "", report: WeatherReport | None = None) -> dict[str, bool]:
-        """Dispara a mensagem para todos os canais com isolamento total de exceções.
+        """Dispara a mesma mensagem para todos os canais ativos de forma independente.
 
-        Retorna um dicionário com o resultado de cada canal:
-        ex: {'EmailNotifier': False, 'WhatsAppNotifier': False, 'TelegramNotifier': True}
+        Retorna o relatório de entrega:
+        exemplo: {'EmailNotifier': True, 'WhatsAppNotifier': True, 'TelegramNotifier': False}
         """
         results: dict[str, bool] = {}
         for channel in self.channels:
@@ -220,12 +226,11 @@ class Notifier:
                 success = channel.send(message=message, subject=subject, report=report)
                 results[channel_name] = success
             except Exception as exc:
-                # Registra o erro detalhado e prossegue para os demais canais
-                logger.error("Exceção inesperada no canal %s: %s", channel_name, exc, exc_info=True)
+                logger.error("Falha inesperada no canal %s: %s", channel_name, exc, exc_info=True)
                 results[channel_name] = False
         return results
 
-    # Métodos estáticos de conveniência retrocompatíveis
+    # Atalhos rápidos de conveniência
     @staticmethod
     def send_email(subject: str, text_content: str, report: WeatherReport | None = None) -> bool:
         return EmailNotifier().send(message=text_content, subject=subject, report=report)

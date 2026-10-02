@@ -1,15 +1,21 @@
-"""Inicialização e Carga Inicial (Seed) do Banco de Dados SaaS AgroClima.
+"""Inicialização Automática e Carga de Dados Iniciais (Seeds) do Banco de Dados.
 
-Este módulo é executado automaticamente ao ligar o servidor web:
-1. Cria todas as tabelas (users, plans, farms) caso ainda não existam.
-2. Cadastra os planos comerciais (Produtor Start, Produtor Pro, Agro Enterprise).
-3. Cria uma conta de demonstração inicial ('demo@agroclima.com' com senha 'senha123')
-   já com uma fazenda modelo cadastrada, permitindo testar o sistema imediatamente!
+💡 O QUE É ESTE ARQUIVO? (EXPLICAÇÃO PARA LEIGOS)
+Pense neste arquivo como o 'Decorador e Estoquista' da fazenda no dia da inauguração!
+Quando ligamos o servidor pela primeira vez com o banco de dados vazio:
+1. Ele ergue as paredes das tabelas físicas (`Base.metadata.create_all`).
+2. Cadastra os planos comerciais de prateleira (Produtor Start, Pro e Enterprise).
+3. Cria um usuário modelo para testes (`demo@agroclima.com` com senha `senha123`).
+4. Cadastra duas fazendas reais (uma em Brasília/DF e outra em Rio Verde/GO).
+
+Tudo isso acontece em menos de 1 segundo! Assim, qualquer desenvolvedor ou cliente
+que abrir o sistema já encontra tudo funcionando perfeitamente sem telas em branco!
 """
 
 from __future__ import annotations
 
 import logging
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 # pyrefly: ignore [missing-import]
@@ -17,19 +23,44 @@ from agrimonitor.auth import get_password_hash
 # pyrefly: ignore [missing-import]
 from agrimonitor.database import Base, engine, SessionLocal
 # pyrefly: ignore [missing-import]
-from agrimonitor.db_models import FarmEntity, Plan, User
+from agrimonitor.db_models import FarmEntity, Plan, User, WeatherAlertHistoryEntity
 
 logger = logging.getLogger("AgroClima_Seed")
 
 
 def init_database() -> None:
-    """Cria as tabelas físicas no banco de dados SQLite/PostgreSQL e insere dados padrão."""
-    # Cria todas as tabelas mapeadas pelo SQLAlchemy
+    """Função mestre que garante que o banco de dados esteja com todas as tabelas e dados padrão."""
+    
+    # --------------------------------------------------------------------------
+    # PASSO 1: CRIAÇÃO FÍSICA DAS TABELAS (DDL)
+    # --------------------------------------------------------------------------
+    # Lê todos os modelos mapeados (User, FarmEntity, Plan, etc.) e cria as tabelas
+    # que ainda não existirem no SQLite ou PostgreSQL. Se já existirem, não altera nada.
     Base.metadata.create_all(bind=engine)
 
+    # --------------------------------------------------------------------------
+    # PASSO 2: MIGRAÇÃO PREVENTIVA DE COLUNAS
+    # --------------------------------------------------------------------------
+    # Se o desenvolvedor estiver usando um arquivo SQLite antigo no computador dele,
+    # garantimos que as colunas 'phone_number' e 'customer_id' existam na tabela 'users'.
+    with engine.connect() as conn:
+        try:
+            conn.execute(text("ALTER TABLE users ADD COLUMN phone_number VARCHAR(50)"))
+            conn.commit()
+        except Exception:
+            pass  # A coluna já existe, segue em frente!
+
+        try:
+            conn.execute(text("ALTER TABLE users ADD COLUMN customer_id VARCHAR(100)"))
+            conn.commit()
+        except Exception:
+            pass  # A coluna já existe, segue em frente!
+
+    # --------------------------------------------------------------------------
+    # PASSO 3: CARGA DOS PLANOS COMERCIAIS PADRÃO (SEEDS)
+    # --------------------------------------------------------------------------
     db: Session = SessionLocal()
     try:
-        # 1. Criação dos Planos Comerciais Padrão
         default_plans = [
             Plan(
                 id="free",
@@ -43,7 +74,7 @@ def init_database() -> None:
                 id="pro",
                 name="Produtor Pro",
                 max_farms=5,
-                price_cents=14900,  # R$ 149,00
+                price_cents=14900,  # R$ 149,00/mês em centavos
                 description="Até 5 propriedades rurais, alertas via WhatsApp, Telegram e E-mail.",
                 allowed_channels="web,email,whatsapp,telegram",
             ),
@@ -51,28 +82,31 @@ def init_database() -> None:
                 id="enterprise",
                 name="Agro Enterprise",
                 max_farms=999,
-                price_cents=49900,  # R$ 499,00
+                price_cents=49900,  # R$ 499,00/mês em centavos
                 description="Fazendas ilimitadas, múltiplos usuários, suporte agrônomo dedicado.",
                 allowed_channels="web,email,whatsapp,telegram,api",
             ),
         ]
 
+        # Só adiciona o plano se ele ainda não estiver cadastrado no banco
         for p in default_plans:
             existing = db.query(Plan).filter(Plan.id == p.id).first()
             if not existing:
                 db.add(p)
         db.commit()
 
-        # 2. Criação do Usuário de Demonstração (Demo)
+        # ----------------------------------------------------------------------
+        # PASSO 4: CRIAÇÃO DO USUÁRIO DE DEMONSTRAÇÃO (CONTA DEMO)
+        # ----------------------------------------------------------------------
         demo_email = "demo@agroclima.com"
         demo_user = db.query(User).filter(User.email == demo_email).first()
 
         if not demo_user:
             demo_user = User(
                 email=demo_email,
-                hashed_password=get_password_hash("senha123"),
+                hashed_password=get_password_hash("senha123"), # Senha criptografada com salt
                 full_name="Produtor Rural Modelo",
-                plan_id="pro",  # Começa no plano Pro para testes de múltiplas fazendas
+                plan_id="pro",  # Começa no plano Pro para permitir cadastrar várias fazendas
                 is_active=True,
                 is_admin=True,
             )
@@ -80,7 +114,10 @@ def init_database() -> None:
             db.commit()
             db.refresh(demo_user)
 
-            # 3. Adiciona a fazenda padrão de Brasília para o usuário demo
+            # ------------------------------------------------------------------
+            # PASSO 5: CADASTRO DAS DUAS FAZENDAS DE EXEMPLO
+            # ------------------------------------------------------------------
+            # 1. Fazenda do Distrito Federal (Cerrado)
             demo_farm = FarmEntity(
                 user_id=demo_user.id,
                 name="Fazenda PAD-DF (Brasília)",
@@ -90,7 +127,7 @@ def init_database() -> None:
                 crop="Soja / Milho",
                 enabled=True,
             )
-            # Adiciona uma segunda fazenda de exemplo em Goiás
+            # 2. Fazenda em Goiás (Polo de grãos)
             demo_farm_2 = FarmEntity(
                 user_id=demo_user.id,
                 name="Fazenda Esperança - Rio Verde (GO)",
@@ -106,7 +143,7 @@ def init_database() -> None:
             logger.info("Conta de demonstração criada com sucesso: demo@agroclima.com / senha123")
 
     except Exception as exc:
-        logger.error("Erro durante a inicialização do banco: %s", exc)
+        logger.error("Erro durante a inicialização automática do banco de dados: %s", exc)
         db.rollback()
     finally:
         db.close()

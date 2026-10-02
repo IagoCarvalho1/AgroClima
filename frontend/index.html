@@ -148,6 +148,48 @@
   </div>
 
   <!-- ================================================================= -->
+  <!-- 💳 MODAL DE UPGRADE E VITRINE DE PLANOS COM CHECKOUT PIX           -->
+  <!-- ================================================================= -->
+  <div class="modal-overlay" id="billingModalOverlay" style="display: none;">
+    <div class="modal-card modal-card-billing">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <div>
+          <h3 style="font-size: 22px; font-weight: 700; color: #fff;">Planos AgroClima 2.0</h3>
+          <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px;">Escolha o plano ideal para a escala da sua operação agrícola</p>
+        </div>
+        <button onclick="closeBillingModal()"
+          style="background: none; border: none; color: var(--text-muted); font-size: 24px; cursor: pointer;">✕</button>
+      </div>
+
+      <!-- Grid de Planos Comerciais -->
+      <div class="pricing-grid" id="pricingGrid"></div>
+
+      <!-- Painel de Checkout Pix Ativo -->
+      <div id="checkoutPixPanel" style="display: none; margin-top: 25px; padding: 20px; border-radius: 12px; background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.3);">
+        <h4 style="font-size: 16px; color: #a7f3d0; margin-bottom: 8px;">🔑 Pagamento Instantâneo via Pix</h4>
+        <p id="checkoutInstructions" style="font-size: 13px; color: var(--text-muted); margin-bottom: 15px;"></p>
+        
+        <div id="pixQrCodeContainer" style="display: none; text-align: center; margin-bottom: 15px;">
+          <img id="pixQrCodeImg" src="" alt="QR Code Pix Mercado Pago" style="width: 180px; height: 180px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2); background: #fff; padding: 6px;">
+          <p style="font-size: 11px; color: var(--text-muted); margin-top: 6px;">Abra o app do seu banco e aponte a câmera para escanear</p>
+        </div>
+
+        <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+          <input type="text" id="pixCodeInput" readonly style="flex: 1; padding: 10px 14px; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; color: #fff; font-family: monospace; font-size: 12px;">
+          <button type="button" onclick="copyPixCode()" class="btn-primary" style="white-space: nowrap;">📋 Copiar Pix</button>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 10px;">
+          <button type="button" onclick="closeBillingModal()" class="btn-secondary">Pagar Depois</button>
+          <button type="button" id="btnSimulatePixPayment" onclick="simulateConfirmPayment()" class="btn-primary" style="background: linear-gradient(135deg, #10b981, #059669);">
+            ⚡ Confirmar Pagamento Pix
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================================= -->
   <!-- 📱 NAVBAR MOBILE (Visível apenas em telas menores)                -->
   <!-- ================================================================= -->
   <header class="mobile-navbar">
@@ -182,7 +224,7 @@
         </div>
         <div class="brand-meta">
           <div class="brand-name">AgroClima <span class="brand-ver">2.0</span></div>
-          <div class="pro-plan-badge" id="userPlanBadge">
+          <div class="pro-plan-badge" id="userPlanBadge" onclick="openBillingModal()" style="cursor: pointer;" title="Clique para gerenciar ou fazer upgrade do seu plano">
             <span class="pro-badge-gem">🌱</span>
             <span class="pro-badge-text">PRO PLAN</span>
           </div>
@@ -195,6 +237,10 @@
           <span class="nav-icon">📊</span>
           <span class="nav-label">Dashboard</span>
         </a>
+        <a href="#pricing" class="nav-item" id="navPricing" onclick="openBillingModal(); event.preventDefault();">
+          <span class="nav-icon">💎</span>
+          <span class="nav-label">Planos & Upgrade</span>
+        </a>
         <a href="#properties" class="nav-item" id="navProperties" onclick="navigateSection('properties', event)">
           <span class="nav-icon">🌾</span>
           <span class="nav-label">Properties</span>
@@ -203,6 +249,11 @@
         <a href="#datascience" class="nav-item" id="navDataScience" onclick="navigateSection('datascience', event)">
           <span class="nav-icon">🛰️</span>
           <span class="nav-label">Data Science</span>
+        </a>
+        <a href="#alerts-history" class="nav-item" id="navAlertsHistory" onclick="navigateSection('alerts-history', event)">
+          <span class="nav-icon">🚨</span>
+          <span class="nav-label">Alert History</span>
+          <span class="nav-counter" id="navAlertsCounter" style="display: none; background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.4);">0</span>
         </a>
         <a href="#reports" class="nav-item" id="navReports" onclick="navigateSection('reports', event)">
           <span class="nav-icon">📄</span>
@@ -419,11 +470,59 @@
       </section>
 
       <!-- =============================================================== -->
-      <!-- ⚠️ AVISOS OPERACIONAIS AO GERENTE DE CAMPO                      -->
+      <!-- ⚠️ AVISOS OPERACIONAIS AO GERENTE DE CAMPO & HISTÓRICO           -->
       <!-- =============================================================== -->
-      <section class="alerts-section">
-        <div class="section-label">Avisos Operacionais ao Gerente de Campo</div>
+      <section class="alerts-section" id="alertsSectionWrapper">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+          <div class="section-label" style="margin-bottom: 0;">Avisos Operacionais ao Gerente de Campo</div>
+          <div style="display: flex; gap: 8px;">
+            <button class="btn-secondary" id="btnToggleAlertHistory" onclick="toggleAlertsHistoryView()" style="font-size: 12px; padding: 6px 12px; display: inline-flex; align-items: center; gap: 6px;">
+              <span>📜</span> <span id="btnToggleAlertHistoryText">Ver Histórico Corporativo</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Alertas de Hoje em Tempo Real -->
         <div class="alerts-container" id="alertsContainer"></div>
+
+        <!-- Painel Expansível de Histórico de Alertas Persistido no Banco de Dados -->
+        <div id="alertsHistoryPanel" style="display: none; margin-top: 16px; background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px; padding: 16px; backdrop-filter: blur(12px);">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 10px;">
+            <div>
+              <h4 style="font-size: 14px; font-weight: 700; color: #f1f5f9; display: flex; align-items: center; gap: 6px;">
+                <span>🛡️</span> Registro Histórico e Auditoria de Alertas (PostgreSQL)
+              </h4>
+              <p style="font-size: 12px; color: #94a3b8; margin-top: 2px;">
+                Rastreabilidade de todas as condições severas detectadas para as suas fazendas.
+              </p>
+            </div>
+            <button onclick="loadAlertsHistory()" class="btn-secondary" style="font-size: 11px; padding: 4px 10px;" title="Atualizar Histórico">
+              🔄 Atualizar
+            </button>
+          </div>
+
+          <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; font-size: 13px; text-align: left;" id="alertsHistoryTable">
+              <thead>
+                <tr style="border-bottom: 1px solid rgba(255, 255, 255, 0.1); color: #94a3b8; font-size: 11px; text-transform: uppercase;">
+                  <th style="padding: 10px 8px;">Data Prevista</th>
+                  <th style="padding: 10px 8px;">Propriedade</th>
+                  <th style="padding: 10px 8px;">Severidade</th>
+                  <th style="padding: 10px 8px;">Diagnóstico & Riscos</th>
+                  <th style="padding: 10px 8px;">Canais</th>
+                  <th style="padding: 10px 8px;">Registro em</th>
+                </tr>
+              </thead>
+              <tbody id="alertsHistoryTableBody">
+                <tr>
+                  <td colspan="6" style="padding: 20px; text-align: center; color: #94a3b8;">
+                    Carregando histórico do banco de dados...
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
       </section>
 
       <!-- =============================================================== -->
@@ -511,8 +610,8 @@
     <span class="toast-message" id="toastMessage">Ação realizada com sucesso</span>
   </div>
 
-  <!-- Carregamento do Script de Controle JavaScript da Aplicação com cache-buster v=2.4 -->
-  <script src="/static/app.js?v=2.4"></script>
+  <!-- Carregamento do Script de Controle JavaScript da Aplicação com cache-buster v=2.5 -->
+  <script src="/static/app.js?v=2.5"></script>
 </body>
 
 </html>

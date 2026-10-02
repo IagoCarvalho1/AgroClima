@@ -1,0 +1,11 @@
+AgroClima 2.0 UI Verification Task
+Plan & Checklist
+ 1. Open http://127.0.0.1:8000/
+ 2. Verify login screen (floating glass card, deep green theme, neon emerald border, farm background) & take screenshot login_screen
+ 3. Click 'Acessar Plataforma' button to log in
+ 4. Wait for dashboard to load
+ 5. Verify holographic sidebar ('AgroClima 2.0', Pro Plan badge gold/emerald, nav items, farm cards with thumbnails)
+ 6. Verify Operations Hero Card (live clock, weather icon, futuristic analog/digital wind speed Gauge with needle, gradient arc, SPRAY DRIFT RISK / safe capsule)
+ 7. Verify GIS satellite prediction map alongside temperature/rainfall interactive charts
+ 8. Take full dashboard screenshot dashboard_full
+ 9. Compile summary report of findings and UI evaluation

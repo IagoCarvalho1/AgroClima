@@ -1,0 +1,12 @@
+Verification Checklist - Mobile Responsiveness
+ Resize viewport to mobile screen format
+ Verify mobile top navbar (logo, AgroClima brand, hamburger button) visible
+ Verify desktop sidebar is hidden offscreen
+ Click hamburger button, verify drawer sidebar and dark backdrop open
+ Click nav link or backdrop, verify sidebar closes
+ Verify no horizontal overflow on main content
+ Verify operations hero card layout (weather condition/icon, weather strip buttons grid, wind gauge & drift capsule)
+ Verify 4 metric cards stack cleanly
+ Verify charts and GIS map stack cleanly into 1 column
+ Verify 3-day forecast cards stack cleanly into 1 column
+ Capture screenshot of mobile layout
