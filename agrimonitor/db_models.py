@@ -25,15 +25,15 @@ from agrimonitor.database import Base
 
 
 class Plan(Base):
-    """Tabela de Planos Comerciais do SaaS AgroClima.
+    """Tabela de Planos Comerciais e Limites de Uso do SaaS AgroClima.
     
-    🏢 ANALOGIA DO CLUBE / CONDOMÍNIO:
-    Pense nesta tabela como a 'Tabela de Assinaturas de uma Academia ou Clube':
-    - Plano Free (Start): Entrada gratuita, pode cadastrar 1 fazenda, alertas só na tela.
-    - Plano Pro: Mensalidade de R$ 149,00, pode cadastrar até 5 fazendas e recebe WhatsApp.
-    - Plano Enterprise: Mensalidade para grandes cooperativas com fazendas ilimitadas.
+    💼 ESTRUTURA E REGRAS DE NEGÓCIO DA TABELA 'plans':
+    Define os níveis de assinatura contratáveis no sistema:
+    - Plano Free: Acesso gratuito para testes e pequenos produtores (1 fazenda cadastrável, alertas em tela).
+    - Plano Pro: Permite até 5 fazendas cadastradas com disparo de alertas via canais automáticos (WhatsApp/E-mail).
+    - Plano Enterprise: Destinado a cooperativas e grandes operações agrícolas com propriedades ilimitadas.
     
-    Cada usuário cadastrado no sistema aponta obrigatoriamente para um dos planos desta tabela!
+    Cada usuário registrado na tabela 'users' possui uma chave estrangeira apontando para o seu plano ativo.
     """
     __tablename__ = "plans"
 
@@ -231,14 +231,14 @@ class FarmEntity(Base):
 class WeatherAlertHistoryEntity(Base):
     """Tabela de Histórico e Auditoria de Alertas Agroclimáticos disparados.
     
-    📋 ANALOGIA DA CAIXA-PRETA / LIVRO DE REGISTROS:
-    Pense nesta tabela como o 'Livro de Ocorrências' da fazenda:
-    Sempre que o AgroClima detecta uma condição de risco (ex: 'Vento de 28 km/h - Risco de Deriva'),
-    uma linha indelével é gravada aqui.
+    📋 OBJETIVO E PERSISTÊNCIA DA TABELA 'weather_alerts_history':
+    Armazena o registro histórico de todos os eventos de risco detectados pelo motor de regras:
+    - Sempre que o sistema identifica um evento de risco (ex.: vento acima do limite seguro de pulverização),
+      um registro imutável é gravado com data, gravidade, mensagens detalhadas e fingerprint anti-duplicação.
     
-    Benefício:
-    - O produtor pode auditar no Dashboard: 'Quando foi o último alerta de geada da minha fazenda?'
-    - Emissão de relatórios para seguradoras agrícolas comprovando eventos climáticos extremos!
+    Aplicações práticas:
+    - Consulta de histórico no Dashboard pelo produtor rural para tomada de decisão retrospectiva.
+    - Exportação de dados comprobatórios de eventos climáticos para seguradoras agrícolas e auditorias.
     """
     __tablename__ = "weather_alerts_history"
 

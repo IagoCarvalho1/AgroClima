@@ -1,14 +1,13 @@
 # ==============================================================================
-# 🐳 DOCKERFILE - A RECEITA DE BOLO PARA MONTAR O CONTAINER DO AGROCLIMA
+# 🐳 DOCKERFILE - CONSTRUÇÃO DA IMAGEM DE CONTAINER DO AGROCLIMA
 # ==============================================================================
-# 💡 O QUE É O DOCKERFILE? (EXPLICAÇÃO PARA INICIANTES)
-# Imagine que você comprou um computador novo zerado na loja. 
-# O Dockerfile é a lista de passos automáticos que ensina o Docker a:
-# 1. Escolher qual sistema operacional usar (Linux Debian com Python 3.11).
-# 2. Instalar ferramentas de compilação e drivers de banco de dados.
-# 3. Baixar as bibliotecas do projeto (FastAPI, SQLAlchemy, etc.).
-# 4. Copiar o seu código-fonte para dentro do computador virtual.
-# 5. Criar um usuário seguro e dar o comando de partida do servidor.
+# 💡 FINALIDADE DESTE DOCKERFILE:
+# Define as instruções para compilação da imagem Docker da aplicação:
+# 1. Seleciona a imagem base Linux Debian enxuta com Python 3.11 pré-instalado.
+# 2. Instala dependências nativas de compilação (gcc, libpq-dev) para bibliotecas Python.
+# 3. Instala pacotes do requirements.txt em ambiente isolado.
+# 4. Copia o código-fonte da aplicação para o diretório de trabalho /app.
+# 5. Configura usuário não-root (appuser) e define o comando de entrada com Uvicorn.
 # ==============================================================================
 
 # PASSO 1: A IMAGEM BASE DO SISTEMA OPERACIONAL

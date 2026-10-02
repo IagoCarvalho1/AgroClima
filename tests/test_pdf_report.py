@@ -15,11 +15,10 @@ client = TestClient(app)
 # ==============================================================================
 # 🧪 TESTES DE EMISSÃO DE LAUDOS E RELATÓRIOS EM PDF
 # ==============================================================================
-# 💡 EXPLICAÇÃO PARA LEIGOS:
-# Pense neste arquivo como o 'Fiscal de Qualidade da Fábrica':
-# Antes de entregar o botão de download para o cliente, este teste simula no computador
-# se o arquivo PDF realmente é gerado sem erros, se tem tamanho válido e se ninguém
-# consegue baixar relatórios sem fazer login antes!
+# 💡 FINALIDADE DOS TESTES DESTE ARQUIVO:
+# Executa a verificação automatizada dos fluxos de geração e download de relatórios em PDF:
+# 1. Valida a construção do documento binário em memória pelo ReportLab (assinatura '%PDF-').
+# 2. Testa as regras de autenticação e integridade da rota HTTP GET '/api/report/pdf'.
 # ==============================================================================
 
 def test_pdf_report_generator_success():

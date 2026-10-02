@@ -1,26 +1,22 @@
 """Gerenciador Central de Configurações, Perfis de Ambiente (.env) e Validação de Segurança.
 
-💡 O QUE É ESTE ARQUIVO? (EXPLICAÇÃO PARA LEIGOS)
-Pense neste arquivo como o 'Painel de Controle Central / Caixa de Fusíveis' do AgroClima!
+⚙️ ESTRUTURA E CARREGAMENTO DE CONFIGURAÇÕES:
+Este módulo centraliza e valida todos os parâmetros de execução da aplicação:
 
-1. O PROBLEMA QUE ELE RESOLVE:
-   - Toda aplicação precisa de parâmetros: Qual é o fuso horário? Qual é o limite de vento?
-     Qual é a senha do banco?
-   - Se espalharmos esses valores em dezenas de arquivos diferentes, quando precisarmos trocar
-     a senha ou mudar a porta, teríamos que caçar linha por linha no projeto inteiro.
-   - Aqui nós centralizamos TUDO em um único lugar!
+1. CENTRALIZAÇÃO DE PARÂMETROS:
+   - Reúne chaves de API, credenciais de banco de dados, limites operacionais agronômicos e segredos criptográficos.
+   - Evita a dispersão de literais pelo código, facilitando manutenção e auditoria de segurança.
 
-2. A HIERARQUIA EM CASCATA (.env):
-   O sistema lê as configurações em camadas inteligentes (como uma cebola):
-   - Camada 1 (.env.base): Valores padrão seguros de fábrica.
-   - Camada 2 (.env.{ENVIRONMENT}): Ajustes para o ambiente atual (ex: .env.production).
-   - Camada 3 (.env): Ajustes locais do desenvolvedor na máquina dele.
-   - Camada 4 (Docker / Sistema Operacional): Tem o poder supremo e sobrescreve tudo se necessário!
+2. ORDEM DE PRECEDÊNCIA DE CARREGAMENTO (.env):
+   O carregamento ocorre em cascata hierárquica:
+   - Nível 1 (.env.base): Valores padrão do projeto para fallback seguro.
+   - Nível 2 (.env.{ENVIRONMENT}): Ajustes específicos do ambiente (ex.: development, test, production).
+   - Nível 3 (.env): Configurações locais da estação de trabalho.
+   - Nível 4 (Variáveis de Ambiente do Sistema / Docker): Precedência máxima sobre quaisquer arquivos de disco.
 
-3. VALIDAÇÃO DEFENSIVA (Fail-Fast):
-   O que acontece se alguém digitar uma latitude errada como '500 graus' (que não existe na Terra)
-   ou esquecer a senha do e-mail?
-   O sistema recusa-se a ligar e emite um alerta claro no terminal ANTES de quebrar no meio da operação!
+3. VALIDAÇÃO ANTECIPADA (Fail-Fast Validation):
+   - Valida tipos de dados, intervalos geográficos (latitude entre -90 e 90, longitude entre -180 e 180) e presença de
+     chaves essenciais no momento da inicialização da aplicação, interrompendo a execução se parâmetros críticos forem inválidos.
 """
 
 from __future__ import annotations

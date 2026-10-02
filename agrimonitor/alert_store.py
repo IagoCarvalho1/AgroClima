@@ -1,21 +1,20 @@
-"""Gerenciador de Estado e Deduplicação Inteligente de Alertas (Anti-Spam).
+"""Gerenciador de Estado e Deduplicação de Alertas (Mecanismo Anti-Spam).
 
-💡 O QUE É ESTE ARQUIVO? (EXPLICAÇÃO PARA LEIGOS)
-Pense neste arquivo como o 'Filtro Anti-Spam' do WhatsApp do produtor rural.
+⚙️ FUNCIONAMENTO TÉCNICO (DEDUPLICAÇÃO DE ALERTAS):
+Este módulo evita o reenvio desnecessário de notificações idênticas para os canais do usuário:
 
-O PROBLEMA QUE ELE RESOLVE:
-- Imagine que o nosso robô roda a cada 1 hora para vigiar as fazendas.
-- Se às 08:00 ele avisou que vai chover 40mm, e às 09:00 a previsão continuar a mesma,
-  o fazendeiro receberia a MESMA mensagem no celular 24 vezes no dia!
-- O cliente ficaria irritado com tantas notificações repetidas e cancelaria a assinatura.
+1. O PROBLEMA DA REPETIÇÃO:
+   - As rotinas de checagem meteorológica executam periodicamente (ex.: a cada 1 hora).
+   - Se as previsões de chuva ou vento permanecerem inalteradas entre execuções consecutivas,
+     notificar o usuário repetidamente geraria sobrecarga de mensagens.
 
-A SOLUÇÃO INTELIGENTE (FINGERPRINT):
-- Toda vez que um alerta nasce, tiramos a 'impressão digital' dele (um código único).
-- Guardamos essa impressão digital em um arquivo no disco.
-- Na hora seguinte:
-  1. Se a previsão for idêntica: o robô fica em silêncio (não manda mensagem repetida).
-  2. Se o clima piorar (ex: o vento subiu de 15 para 35 km/h): a impressão digital muda!
-     O robô percebe a novidade na hora e dispara o alerta urgente para o produtor!
+2. A SOLUÇÃO VIA FINGERPRINT CRIPTOGRÁFICO:
+   - Para cada alerta gerado, calcula-se um hash único (fingerprint) derivado dos parâmetros de data,
+     severidade e mensagens de risco.
+   - Os fingerprints dos alertas enviados são persistidos em disco (JSON).
+   - A cada nova avaliação:
+     a) Se o fingerprint já constar no histórico recente, a notificação é ignorada.
+     b) Se as condições meteorológicas se alterarem, um novo fingerprint é produzido e o alerta é disparado.
 """
 
 from __future__ import annotations

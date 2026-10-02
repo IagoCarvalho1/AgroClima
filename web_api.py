@@ -1,23 +1,23 @@
 """Servidor Web e API REST Multi-Tenant para o SaaS AgroClima 2.0.
 
-🍽️ ANALOGIA DO BALCÃO DO RESTAURANTE / GARÇOM (EXPLICAÇÃO PARA LEIGOS):
-1. O QUE É ESTE ARQUIVO?
-   Pense neste arquivo como o 'Grande Balcão de Recepção e Atendimento' da nossa fazenda digital:
-   - O Frontend (a tela bonita com botões, gráficos e mapas no navegador) é o 'Cliente na mesa'.
-   - O Backend (este arquivo FastAPI) é o 'Garçom' inteligente.
-   - Quando o cliente clica em "Ver Previsão da Minha Fazenda", ele faz um 'Pedido' (Requisição HTTP).
-   - O Garçom anota, confere se o cliente tem permissão (VIP/JWT), vai na cozinha (banco de dados
-     e satélites Open-Meteo), monta o prato no capricho (formata o JSON) e entrega na mesa!
+📡 PAPEL E RESPONSABILIDADES DESTE ARQUIVO (BACKEND HTTP API):
+1. O QUE ESTE ARQUIVO FAZ:
+   Este arquivo implementa o servidor web em FastAPI que recebe e responde a todas as requisições HTTP:
+   - O Frontend (navegador com HTML, CSS e JavaScript) envia requisições HTTP (GET, POST, DELETE).
+   - O Backend (este arquivo FastAPI) processa a requisição, valida regras de negócio e devolve JSON ou arquivos (PDF).
+   - Valida a identidade e permissões do usuário através de tokens de autenticação JWT.
+   - Comunica-se com o banco de dados PostgreSQL e com a API meteorológica externa Open-Meteo.
+   - Formata as respostas com códigos HTTP padronizados (200 OK, 201 Created, 401 Unauthorized, 404 Not Found).
 
 2. AS 4 GRANDES ESTAÇÕES DE TRABALHO DESTE BACKEND:
-   a) 🔐 Portaria e Segurança (/api/auth):
-      Cadastra produtores, valida senhas criptografadas e emite o Crachá VIP (Token JWT).
-   b) 💳 Setor Financeiro e Assinaturas (/api/billing):
-      Mostra os planos, gera Pix no Mercado Pago e libera cotas maiores quando o dinheiro cai.
-   c) 🌾 Gerência das Propriedades (/api/farms):
-      Permite cadastrar, listar e excluir fazendas com isolamento total (cada produtor só vê a sua).
-   d) ⛅ Central Meteorológica e Histórico (/api/report e /api/alerts/history):
-      Consulta satélites, calcula risco de deriva de vento e grava a caixa-preta de alertas da safra.
+   a) 🔐 Autenticação e Segurança (/api/auth):
+      Cadastra produtores, valida senhas com hash seguro e emite tokens JWT de acesso.
+   b) 💳 Faturamento e Planos (/api/billing):
+      Lista os planos disponíveis, integra pagamentos Pix e atualiza permissões de cota de fazendas.
+   c) 🌾 Gestão de Fazendas (/api/farms):
+      Cria, consulta e remove fazendas garantindo isolamento de dados por usuário (Multi-Tenant).
+   d) ⛅ Boletins Climáticos e Histórico (/api/report e /api/alerts/history):
+      Consulta a previsão meteorológica, processa os riscos agronômicos e grava o histórico de alertas.
 """
 
 from __future__ import annotations
@@ -849,11 +849,11 @@ def download_farm_report_pdf(
 ) -> Response:
     """Gera e devolve o laudo agronômico completo em formato PDF para download.
     
-    📄 ANALOGIA DA IMPRESSORA DO ESCRITÓRIO (EXPLICAÇÃO PARA LEIGOS):
-    - O produtor precisa de um documento oficial timbrado para:
-      1. Entregar para a seguradora rural comprovando riscos ou perdas climáticas.
-      2. Levar ao banco para liberação de crédito agrícola e custeio de safra.
-      3. Imprimir ou mandar no WhatsApp da equipe de tratores com o plano de pulverização.
+    📄 FINALIDADE E FLUXO DESTA ROTA (EMISSÃO DE RELATÓRIO PDF):
+    - Permite ao produtor rural baixar um documento oficial contendo dados climáticos e alertas para:
+      1. Comprovação de riscos ou perdas climáticas junto a seguradoras agrícolas (Proagro).
+      2. Apresentação a instituições financeiras para concessão de crédito rural.
+      3. Apoio às decisões operacionais da equipe de campo (ex.: janelas de dessecação e pulverização).
     
     Passo a passo da rota:
     1. Localiza a fazenda do usuário logado (garante isolamento Multi-Tenant).

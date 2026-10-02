@@ -1,17 +1,12 @@
 # ==============================================================================
-# 🚜 DOCKER COMPOSE - ORQUESTRADOR DE CONTAINERS DO AGROCLIMA 2.0
+# 🚜 DOCKER COMPOSE - ORQUESTRADOR MULTI-CONTAINER DO AGROCLIMA 2.0
 # ==============================================================================
-# 💡 O QUE É O DOCKER COMPOSE? (EXPLICAÇÃO PARA LEIGOS)
-# Imagine que você precisa montar uma fazenda tecnológica:
-# - Você precisa de um Silo Seguro para guardar os dados (o Banco PostgreSQL).
-# - E precisa de uma Sala de Comando / Escritório (a Aplicação Web FastAPI).
-#
-# Em vez de você ligar cada máquina separadamente no terminal, o Docker Compose
-# funciona como o "Gerente Geral": com um único comando (docker compose up), ele:
-# 1. Liga o Banco de Dados.
-# 2. Espera o banco ficar 100% pronto e saudável.
-# 3. Liga a Aplicação Web já conectada ao banco.
-# 4. Cria uma rede invisível segura para eles conversarem entre si.
+# 💡 FINALIDADE DESTE ARQUIVO (ORQUESTRAÇÃO DE SERVIÇOS):
+# Gerencia a execução coordenada dos múltiplos containers que compõem o sistema:
+# 1. Serviço de Banco de Dados Relacional ('db'): PostgreSQL 16 com volume persistente.
+# 2. Serviço de Aplicação Web Backend ('web'): Servidor FastAPI rodando em Python 3.11.
+# 3. Rede Interna Segura ('agroclima_net'): Isola o tráfego interno de rede entre a aplicação e o banco.
+# 4. Checagem de Saúde ('healthcheck'): Garante que a aplicação só inicialize após o PostgreSQL aceitar conexões.
 # ==============================================================================
 
 # services = A lista de "máquinas / funcionários virtuais" que vão rodar juntos

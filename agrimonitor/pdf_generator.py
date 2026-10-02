@@ -1,12 +1,12 @@
 """Gerador de Relatórios e Laudos Técnicos Agroclimáticos em PDF.
 
-📄 O QUE É ESTE MÓDULO? (EXPLICAÇÃO PARA LEIGOS)
-Pense neste arquivo como o 'Escritório de Emissão de Certificados e Laudos':
-- Quando o produtor rural precisa comprovar perdas para o seguro agrícola (Proagro / Seguradoras privadas),
-  apresentar relatórios para um banco financiador ou planejar a colheita com a equipe de campo,
-  ele precisa de um documento oficial, elegante e legível para impressão ou envio por e-mail.
-- Este código transforma todos os dados numéricos de previsão, chuva acumulada, velocidade do vento
-  e alertas de pulverização em um arquivo PDF profissional com design moderno, cores da marca e tabelas claras!
+📄 FUNCIONAMENTO DO MÓDULO (RENDERIZAÇÃO DE DOCUMENTOS VIA REPORTLAB):
+Este módulo compila as informações meteorológicas e agronômicas em um arquivo PDF estruturado:
+- Utiliza a biblioteca ReportLab para desenhar tabelas, blocos de texto estilizados e elementos visuais no padrão A4.
+- Agrupa a identificação da propriedade (latitude, longitude, cultura e produtor), a previsão para os próximos dias
+  (temperatura, chuva e rajadas de vento) e os pareceres de risco agronômico gerados pelo motor de regras.
+- Gera o arquivo diretamente em buffer de memória (`io.BytesIO`), permitindo o envio imediato via streaming HTTP
+  sem dependência de gravação temporária em disco.
 """
 
 from __future__ import annotations

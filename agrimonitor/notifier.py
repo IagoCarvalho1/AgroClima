@@ -1,21 +1,23 @@
 """Módulo de Notificação e Disparo de Alertas Multi-Canal (E-mail, WhatsApp e Telegram).
 
-💡 O QUE É ESTE ARQUIVO? (EXPLICAÇÃO PARA LEIGOS)
-Pense neste arquivo como a 'Central Telefônica e Carteiro' do AgroClima.
-- Depois que o satélite entregou a previsão e o analisador calculou os riscos de geada ou chuva,
-  alguém precisa levar essa mensagem até a mão do fazendeiro.
-- Este arquivo sabe falar a língua de 3 canais de comunicação diferentes:
-  1. E-mail: Conecta no servidor SMTP seguro com criptografia TLS.
-  2. WhatsApp: Conecta na API oficial corporativa da Twilio para enviar mensagens no celular.
-  3. Telegram: Conversa diretamente com o bot oficial do Telegram via API HTTP.
+📡 ARQUITETURA DE COMUNICAÇÃO EXTERNA (NOTIFIER ADAPTERS):
+Este módulo encapsula as integrações com serviços externos para entrega de alertas ao produtor:
+1. E-mail (SMTP):
+   - Conecta-se a um servidor de e-mail via protocolo SMTP sobre conexão criptografada (TLS/STARTTLS).
+   - Monta mensagens multipartes (texto plano e HTML formatado).
+2. WhatsApp (Twilio REST API):
+   - Envia requisições HTTP autenticadas para o endpoint de mensagens da API da Twilio.
+   - Trata respostas e status de entrega de mensagens móveis.
+3. Telegram Bot API:
+   - Dispara mensagens formatadas em Markdown diretamente para chats ou grupos do Telegram via requisição POST HTTP.
 
-🛡️ PRINCÍPIO DE ISOLAMENTO DE FALHAS (RESILIÊNCIA):
-Se a operadora do WhatsApp estiver fora do ar ou o Telegram der erro, o sistema NÃO trava!
-Ele registra o problema em log e continua a entrega pelos outros canais que estiverem funcionando.
+🛡️ ISOLAMENTO DE FALHAS (RESILIÊNCIA):
+Erros de rede ou indisponibilidade temporária de um canal específico não interrompem o fluxo dos demais;
+falhas são registradas em log para auditoria operacional.
 
-🧪 SUPORTE A DRY-RUN (MODO SEGURO):
-Durante testes locais ou de desenvolvimento, o sistema finge que enviou a mensagem e apenas
-anota no log. Isso evita que você gaste créditos em dólares da Twilio à toa enquanto desenvolve!
+🧪 SUPORTE A DRY-RUN (MODO SEGURO DE TESTES):
+Quando a flag dry-run está ativa, as mensagens são apenas registradas no log da aplicação sem acionar
+as APIs externas, evitando consumo de saldos de envio em desenvolvimento e testes automatizados.
 """
 
 from __future__ import annotations

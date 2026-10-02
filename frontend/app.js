@@ -108,6 +108,31 @@ function showLoading(show, message = 'Carregando dados agroclimáticos...') {
 }
 
 /**
+ * Higieniza textos antes de inserir no DOM para mitigar vulnerabilidades de Cross-Site Scripting (XSS).
+ * 
+ * 🛡️ FUNCIONAMENTO TÉCNICO (PREVENÇÃO DE INJEÇÃO XSS):
+ * - O que é XSS (Cross-Site Scripting)?
+ *   Ocorre quando dados fornecidos por usuários (ex.: nome da fazenda) contêm tags HTML
+ *   ou código JavaScript (como `<script>alert('ataque')</script>`).
+ * - Se inseridos diretamente em elementos com `innerHTML`, o navegador interpreta e executa esse script.
+ * - Esta função substitui caracteres especiais por entidades HTML seguras:
+ *   - `<` torna-se `&lt;` (impede a criação de tags HTML interpretáveis).
+ *   - `>` torna-se `&gt;`.
+ *   - `&` torna-se `&amp;`.
+ *   - `"` torna-se `&quot;` e `'` torna-se `&#039;`.
+ * - Dessa forma, o navegador renderiza o texto de forma puramente literal, sem execução de código.
+ */
+function escapeHtml(str) {
+  if (str === null || str === undefined) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')   // Transforma & em &amp;
+    .replace(/</g, '&lt;')    // Transforma < em &lt; (impede abrir tags HTML)
+    .replace(/>/g, '&gt;')    // Transforma > em &gt; (impede fechar tags HTML)
+    .replace(/"/g, '&quot;')  // Transforma aspas duplas em código seguro
+    .replace(/'/g, '&#039;'); // Transforma aspas simples em código seguro
+}
+
+/**
  * Converte data ISO ('YYYY-MM-DD') para o padrão brasileiro ('DD/MM').
  */
 function formatDate(isoStr) {
@@ -1388,17 +1413,24 @@ async function simulateConfirmPayment() {
  * =====================================================================
  * 🧭 NAVEGAÇÃO ENTRE MÓDULOS E ROTAS DA SIDEBAR (SPA ROUTER)
  * =====================================================================
- * Permite ao usuário navegar entre Dashboard, Alertas, Relatórios (Reports),
- * Data Science e Configurações de forma reativa sem recarregar a página.
+ * 💡 FUNCIONAMENTO TÉCNICO (ROTEAMENTO SINGLE PAGE APPLICATION):
+ * - O que é uma SPA (Single Page Application)?
+ *   A aplicação carrega um único documento HTML base e atualiza a interface dinamicamente
+ *   sem necessidade de recarregar a página por completo a cada interação do usuário.
+ * - Quando o usuário aciona uma seção do menu lateral ('Reports', 'Properties', etc.):
+ *   1. Interrompe a navegação HTTP padrão do link via `event.preventDefault()`.
+ *   2. Atualiza os estilos visuais alterando a classe CSS `.active` para destacar o item selecionado.
+ *   3. Dispara a renderização do modal correspondente ou executa a rolagem suave até a seção requerida.
  */
 function navigateSection(sectionName, event) {
   if (event) event.preventDefault();
 
-  // Atualiza classe 'active' nos links da sidebar
+  // 1. Remove a luz de seleção de todos os botões do menu lateral
   document.querySelectorAll('.sidebar-nav .nav-item').forEach(item => {
     item.classList.remove('active');
   });
 
+  // 2. Acende a luz de seleção apenas no botão que acabou de ser clicado
   const activeLink = document.getElementById(
     sectionName === 'dashboard' ? 'navDashboard' :
     sectionName === 'properties' ? 'navProperties' :
@@ -1409,30 +1441,30 @@ function navigateSection(sectionName, event) {
   );
   if (activeLink) activeLink.classList.add('active');
 
-  // Comportamento específico por seção:
+  // 3. Executa a ação exata da tela solicitada
   switch (sectionName) {
     case 'dashboard':
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: 'smooth' }); // Rola até o topo da tela
       break;
 
     case 'properties':
-      openFarmModal();
+      openFarmModal(); // Abre o modal de cadastrar nova fazenda
       break;
 
     case 'alerts-history':
-      openAlertsHistorySection();
+      openAlertsHistorySection(); // Rola e abre o histórico de alertas do PostgreSQL
       break;
 
     case 'reports':
-      openReportsModule();
+      openReportsModule(); // Abre a Central de Relatórios e Laudos em PDF
       break;
 
     case 'datascience':
-      openDataScienceModule();
+      openDataScienceModule(); // Abre o modal de sensoriamento remoto de satélite (NDVI)
       break;
 
     case 'settings':
-      openSettingsModule();
+      openSettingsModule(); // Abre as configurações de conta e limiares operacionais
       break;
 
     default:
@@ -1747,7 +1779,7 @@ async function handleDownloadPdfReport() {
 
   try {
     // 1. Validação de segurança: se nenhuma fazenda estiver ativa, não há o que emitir
-    if (!currentFarmId) {
+    if (!activeFarmId) {
       showToast('Nenhuma propriedade selecionada para emitir o laudo.', 'warning');
       return;
     }
@@ -1760,14 +1792,14 @@ async function handleDownloadPdfReport() {
 
     showToast('Gerando laudo técnico oficial em PDF...', 'info');
 
-    // 3. Monta a URL com o ID da fazenda selecionada e o Token JWT de autorização
-    const token = getAuthToken();
-    const url = `/api/report/pdf?farm_id=${encodeURIComponent(currentFarmId)}`;
+    // 3. Monta a URL com o ID da fazenda selecionada e o Token JWT de autorização do localStorage
+    const token = localStorage.getItem(TOKEN_KEY);
+    const url = `/api/report/pdf?farm_id=${encodeURIComponent(activeFarmId)}`;
 
     const response = await fetch(url, {
       method: 'GET',
       headers: {
-        'Authorization': `Bearer ${token}`
+        'Authorization': token ? `Bearer ${token}` : ''
       }
     });
 
