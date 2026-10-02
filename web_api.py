@@ -27,7 +27,7 @@ import os
 from pathlib import Path
 from typing import Any
 
-from fastapi import Depends, FastAPI, HTTPException, Query, status
+from fastapi import Depends, FastAPI, HTTPException, Query, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -834,6 +834,116 @@ def get_farm_report(
             for al in report.alerts
         ],
         formatted_message=formatted_text,
+    )
+
+
+# =====================================================================
+# 📄 Endpoint de Emissão de Laudos e Relatórios Executivos em PDF
+# =====================================================================
+
+@app.get("/api/report/pdf")
+def download_farm_report_pdf(
+    farm_id: str | None = Query(default=None, description="ID da fazenda do usuário"),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> Response:
+    """Gera e devolve o laudo agronômico completo em formato PDF para download.
+    
+    📄 ANALOGIA DA IMPRESSORA DO ESCRITÓRIO (EXPLICAÇÃO PARA LEIGOS):
+    - O produtor precisa de um documento oficial timbrado para:
+      1. Entregar para a seguradora rural comprovando riscos ou perdas climáticas.
+      2. Levar ao banco para liberação de crédito agrícola e custeio de safra.
+      3. Imprimir ou mandar no WhatsApp da equipe de tratores com o plano de pulverização.
+    
+    Passo a passo da rota:
+    1. Localiza a fazenda do usuário logado (garante isolamento Multi-Tenant).
+    2. Consulta as previsões meteorológicas com tolerância a falhas.
+    3. Roda a análise de riscos agronômicos.
+    4. Aciona o `PdfReportGenerator` que desenha o documento A4 com tabelas e caixas de alerta.
+    5. Retorna o binário com cabeçalho 'application/pdf' e gatilho de download 'attachment'.
+    """
+    # -----------------------------------------------------------------
+    # ETAPA 1: Identificação da Fazenda do Produtor (Isolamento Multi-Tenant)
+    # -----------------------------------------------------------------
+    target_farm: FarmEntity | None = None
+
+    # Se um ID de fazenda foi enviado na URL (ex: ?farm_id=123), buscamos apenas se for dele
+    if farm_id:
+        target_farm = (
+            db.query(FarmEntity)
+            .filter(FarmEntity.id == farm_id, FarmEntity.user_id == current_user.id)
+            .first()
+        )
+
+    # Se nenhum ID veio na URL, seleciona a primeira fazenda ativa do fazendeiro logado
+    if not target_farm:
+        target_farm = (
+            db.query(FarmEntity)
+            .filter(FarmEntity.user_id == current_user.id, FarmEntity.enabled == True)
+            .first()
+        )
+
+    # Se ele ainda não tiver nenhuma fazenda cadastrada, avisa com erro HTTP 404
+    if not target_farm:
+        raise HTTPException(
+            status_code=404,
+            detail="Nenhuma propriedade rural cadastrada para emissão do relatório.",
+        )
+
+    # -----------------------------------------------------------------
+    # ETAPA 2: Conversão para o Modelo de Domínio (Farm)
+    # -----------------------------------------------------------------
+    farm_domain = Farm(
+        id=target_farm.id,
+        name=target_farm.name,
+        latitude=target_farm.latitude,
+        longitude=target_farm.longitude,
+        timezone=target_farm.timezone,
+        crop=target_farm.crop,
+        enabled=True,
+    )
+
+    # -----------------------------------------------------------------
+    # ETAPA 3: Coleta dos Dados Meteorológicos de Alta Precisão (Open-Meteo)
+    # -----------------------------------------------------------------
+    try:
+        forecasts = weather_service.get_3day_forecast(
+            latitude=farm_domain.latitude,
+            longitude=farm_domain.longitude,
+            timezone=farm_domain.timezone,
+        )
+    except WeatherServiceError as exc:
+        raise HTTPException(
+            status_code=502,
+            detail=f"Não foi possível obter dados meteorológicos para gerar o laudo: {exc}",
+        )
+
+    # -----------------------------------------------------------------
+    # ETAPA 4: Motor de Análise Agronômica e Avaliação de Risco Operacional
+    # -----------------------------------------------------------------
+    report = AgronomicAnalyzer.build_report(forecasts, farm=farm_domain, config=CONFIG)
+
+    # -----------------------------------------------------------------
+    # ETAPA 5: Desenho do Arquivo PDF com ReportLab na Memória RAM
+    # -----------------------------------------------------------------
+    from agrimonitor.pdf_generator import PdfReportGenerator
+    pdf_bytes = PdfReportGenerator.generate_pdf_bytes(report, user_name=current_user.full_name)
+
+    # Sanitiza o nome da fazenda para evitar caracteres inválidos no nome do arquivo baixado
+    # Ex: 'Fazenda Santa Rita #01' vira 'Laudo_AgroClima_Fazenda_Santa_Rita__01.pdf'
+    clean_farm_slug = "".join(c if c.isalnum() else "_" for c in target_farm.name)
+    filename = f"Laudo_AgroClima_{clean_farm_slug}.pdf"
+
+    # -----------------------------------------------------------------
+    # ETAPA 6: Devolução em Streaming Binário com Cabeçalhos HTTP Oficiais
+    # -----------------------------------------------------------------
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "Cache-Control": "no-cache",
+        },
     )
 
 

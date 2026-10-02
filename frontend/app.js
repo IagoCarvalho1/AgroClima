@@ -1386,6 +1386,213 @@ async function simulateConfirmPayment() {
 
 /**
  * =====================================================================
+ * 🧭 NAVEGAÇÃO ENTRE MÓDULOS E ROTAS DA SIDEBAR (SPA ROUTER)
+ * =====================================================================
+ * Permite ao usuário navegar entre Dashboard, Alertas, Relatórios (Reports),
+ * Data Science e Configurações de forma reativa sem recarregar a página.
+ */
+function navigateSection(sectionName, event) {
+  if (event) event.preventDefault();
+
+  // Atualiza classe 'active' nos links da sidebar
+  document.querySelectorAll('.sidebar-nav .nav-item').forEach(item => {
+    item.classList.remove('active');
+  });
+
+  const activeLink = document.getElementById(
+    sectionName === 'dashboard' ? 'navDashboard' :
+    sectionName === 'properties' ? 'navProperties' :
+    sectionName === 'datascience' ? 'navDataScience' :
+    sectionName === 'alerts-history' ? 'navAlertsHistory' :
+    sectionName === 'reports' ? 'navReports' :
+    sectionName === 'settings' ? 'navSettings' : 'navDashboard'
+  );
+  if (activeLink) activeLink.classList.add('active');
+
+  // Comportamento específico por seção:
+  switch (sectionName) {
+    case 'dashboard':
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      break;
+
+    case 'properties':
+      openFarmModal();
+      break;
+
+    case 'alerts-history':
+      openAlertsHistorySection();
+      break;
+
+    case 'reports':
+      openReportsModule();
+      break;
+
+    case 'datascience':
+      openDataScienceModule();
+      break;
+
+    case 'settings':
+      openSettingsModule();
+      break;
+
+    default:
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+}
+
+/**
+ * Abre o modal interativo da Central de Relatórios & Laudos Técnicos (Reports).
+ * Permite baixar o Laudo Oficial em PDF ou consultar relatórios de safra.
+ */
+function openReportsModule() {
+  const modal = document.getElementById('featureModalOverlay');
+  const title = document.getElementById('featureModalTitle');
+  const icon = document.getElementById('featureModalIcon');
+  const badge = document.getElementById('featureModalBadge');
+  const body = document.getElementById('featureModalBody');
+
+  if (!modal || !title || !body) return;
+
+  icon.textContent = '📄';
+  title.textContent = 'Central de Laudos & Relatórios Técnicos';
+  badge.textContent = 'DISPONÍVEL';
+  badge.style.background = 'rgba(52, 211, 153, 0.2)';
+  badge.style.color = '#34d399';
+  badge.style.border = '1px solid rgba(52, 211, 153, 0.4)';
+
+  const activeFarm = farmsCache.find(f => f.id === activeFarmId) || { name: 'Sua Propriedade', crop: 'Geral' };
+
+  body.innerHTML = `
+    <div style="font-size: 13px; color: #cbd5e1; line-height: 1.6;">
+      <p style="margin-bottom: 16px;">
+        Emita laudos periciais e relatórios consolidados da propriedade <strong>${escapeHtml(activeFarm.name)}</strong> 
+        para apresentação junto a seguradoras agrícolas (Proagro), instituições financeiras e auditorias de campo.
+      </p>
+
+      <div style="background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px; padding: 16px; margin-bottom: 16px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+          <div>
+            <div style="font-weight: 700; color: #fff; font-size: 14px; display: flex; align-items: center; gap: 6px;">
+              <span>📑</span> Laudo Executivo Agroclimático (A4)
+            </div>
+            <div style="font-size: 12px; color: #94a3b8; margin-top: 4px;">
+              Previsão de 3 dias, análise de risco de deriva, estresse hídrico e carimbo técnico digital.
+            </div>
+          </div>
+          <button class="btn-primary" onclick="closeFeatureModal(); handleDownloadPdfReport();" style="padding: 8px 16px; font-size: 13px; display: inline-flex; align-items: center; gap: 6px;">
+            <span>⬇️</span> Baixar PDF Agora
+          </button>
+        </div>
+      </div>
+
+      <div style="background: rgba(15, 23, 42, 0.5); border: 1px dashed rgba(255, 255, 255, 0.15); border-radius: 12px; padding: 14px;">
+        <div style="font-weight: 600; color: #94a3b8; font-size: 12px; margin-bottom: 6px; text-transform: uppercase;">
+          Formatos Adicionais em Desenvolvimento:
+        </div>
+        <ul style="padding-left: 20px; font-size: 12px; color: #64748b; margin: 0;">
+          <li>Planilha Detalhada de Balanço Hídrico (.XLSX / Excel)</li>
+          <li>Exportação GeoJSON dos Talhões para Tratores e Piloto Automático</li>
+        </ul>
+      </div>
+    </div>
+  `;
+
+  modal.style.display = 'flex';
+}
+
+/**
+ * Abre o modal informativo de Data Science e Sensoriamento Remoto.
+ */
+function openDataScienceModule() {
+  const modal = document.getElementById('featureModalOverlay');
+  const title = document.getElementById('featureModalTitle');
+  const icon = document.getElementById('featureModalIcon');
+  const badge = document.getElementById('featureModalBadge');
+  const body = document.getElementById('featureModalBody');
+
+  if (!modal || !title || !body) return;
+
+  icon.textContent = '🛰️';
+  title.textContent = 'Data Science & Sensoriamento Remoto (NDVI)';
+  badge.textContent = 'PRO FEATURE';
+  badge.style.background = 'rgba(147, 51, 234, 0.2)';
+  badge.style.color = '#c084fc';
+  badge.style.border = '1px solid rgba(147, 51, 234, 0.4)';
+
+  body.innerHTML = `
+    <div style="font-size: 13px; color: #cbd5e1; line-height: 1.6;">
+      <p style="margin-bottom: 14px;">
+        O módulo de <strong>Data Science</strong> processa imagens ópticas dos satélites <em>Sentinel-2</em> e <em>Landsat 9</em> 
+        para estimar biomassa, umidade foliar e o índice de vegetação NDVI com resolução espacial de até 10 metros.
+      </p>
+      <div style="text-align: center; margin: 12px 0;">
+        <img src="/static/imagens/predictive_heatmap.jpg" alt="Mapa Preditivo" style="max-width: 100%; border-radius: 8px; border: 1px solid rgba(255,255,255,0.15);">
+      </div>
+      <p style="font-size: 12px; color: #94a3b8;">
+        ✅ Cruzamento automático entre velocidade de vento em tempo real e mapa de vigor para otimização de defensivos.
+      </p>
+    </div>
+  `;
+
+  modal.style.display = 'flex';
+}
+
+/**
+ * Abre o modal de configurações da conta e limiares operacionais.
+ */
+function openSettingsModule() {
+  const modal = document.getElementById('featureModalOverlay');
+  const title = document.getElementById('featureModalTitle');
+  const icon = document.getElementById('featureModalIcon');
+  const badge = document.getElementById('featureModalBadge');
+  const body = document.getElementById('featureModalBody');
+
+  if (!modal || !title || !body) return;
+
+  icon.textContent = '⚙️';
+  title.textContent = 'Configurações da Conta & Limiares Agronômicos';
+  badge.textContent = 'ATIVO';
+  badge.style.background = 'rgba(59, 130, 246, 0.2)';
+  badge.style.color = '#93c5fd';
+  badge.style.border = '1px solid rgba(59, 130, 246, 0.4)';
+
+  const email = currentUser ? currentUser.email : 'demo@agroclima.com';
+  const name = currentUser ? currentUser.name : 'Produtor Rural';
+
+  body.innerHTML = `
+    <div style="font-size: 13px; color: #cbd5e1; line-height: 1.6;">
+      <div style="margin-bottom: 12px;">
+        <label style="color: #94a3b8; font-size: 11px; text-transform: uppercase;">Usuário Autenticado:</label>
+        <div style="font-weight: 700; color: #fff;">${escapeHtml(name)} (${escapeHtml(email)})</div>
+      </div>
+      <div style="margin-bottom: 14px;">
+        <label style="color: #94a3b8; font-size: 11px; text-transform: uppercase;">Limiares Operacionais de Campo:</label>
+        <ul style="padding-left: 20px; font-size: 12px; color: #94a3b8; margin-top: 4px;">
+          <li>Alerta de Vento (Deriva de Pulverização): <strong>≥ 20.0 km/h</strong></li>
+          <li>Alerta de Chuva Excessiva (Trafegabilidade): <strong>≥ 30.0 mm</strong></li>
+          <li>Risco de Geada / Frio: <strong>≤ 3.0 °C</strong></li>
+          <li>Estresse Térmico por Calor: <strong>≥ 35.0 °C</strong></li>
+        </ul>
+      </div>
+      <p style="font-size: 11px; color: #64748b;">
+        Para alterar os limiares agronômicos personalizados por cultura ou talhão, configure o arquivo <code>.env</code> ou consulte o plano Enterprise.
+      </p>
+    </div>
+  `;
+
+  modal.style.display = 'flex';
+}
+
+/**
+ * Fecha o modal de funcionalidades (Feature Modal).
+ */
+function closeFeatureModal() {
+  const modal = document.getElementById('featureModalOverlay');
+  if (modal) modal.style.display = 'none';
+}
+
+/**
+ * =====================================================================
  * 🛡️ MÓDULO DE HISTÓRICO CORPORATIVO DE ALERTAS (POSTGRESQL)
  * =====================================================================
  */
@@ -1515,6 +1722,100 @@ async function loadAlertsHistory() {
         </td>
       </tr>
     `;
+  }
+}
+
+/**
+ * =====================================================================
+ * 📄 DOWNLOAD AUTOMATIZADO DO LAUDO AGRONÔMICO EXECUTIVO (PDF)
+ * =====================================================================
+ * 💡 EXPLICAÇÃO PARA LEIGOS:
+ * Como funciona o download de um arquivo gerado em tempo real pelo navegador:
+ * 1. O produtor clica no botão "Laudo Técnico (PDF)".
+ * 2. O botão muda para "⏳ Gerando Laudo..." e fica travado temporariamente para
+ *    evitar que o usuário clique 10 vezes seguidas.
+ * 3. O JavaScript busca o "Crachá Digital" (Token JWT) guardado no navegador e chama
+ *    a rota secreta '/api/report/pdf' em segundo plano.
+ * 4. O backend em Python desenha o PDF e cospe uma montanha de bytes (0s e 1s).
+ * 5. O JavaScript transforma esses bytes em um "Blob" (um arquivo virtual na memória).
+ * 6. Cria um link invisível na página e aperta "salvar como" de forma automática!
+ * 7. O arquivo vai direto para a pasta 'Downloads' do computador do fazendeiro.
+ */
+async function handleDownloadPdfReport() {
+  const btn = document.getElementById('btnDownloadPdf');
+  const originalText = btn ? btn.innerHTML : '';
+
+  try {
+    // 1. Validação de segurança: se nenhuma fazenda estiver ativa, não há o que emitir
+    if (!currentFarmId) {
+      showToast('Nenhuma propriedade selecionada para emitir o laudo.', 'warning');
+      return;
+    }
+
+    // 2. Feedback visual imediato: desabilita o botão e mostra ícone de ampulheta
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = '<span>⏳</span> <span>Gerando Laudo...</span>';
+    }
+
+    showToast('Gerando laudo técnico oficial em PDF...', 'info');
+
+    // 3. Monta a URL com o ID da fazenda selecionada e o Token JWT de autorização
+    const token = getAuthToken();
+    const url = `/api/report/pdf?farm_id=${encodeURIComponent(currentFarmId)}`;
+
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: {
+        'Authorization': `Bearer ${token}`
+      }
+    });
+
+    // 4. Se o servidor der erro (ex: 401 sem permissão ou 502 satélite fora do ar)
+    if (!response.ok) {
+      let errDetail = 'Falha ao gerar o documento PDF.';
+      try {
+        const errJson = await response.json();
+        errDetail = errJson.detail || errDetail;
+      } catch (_) {}
+      throw new Error(errDetail);
+    }
+
+    // 5. Descobre o nome do arquivo enviado pelo Python (ex: 'Laudo_AgroClima_Fazenda_Modelo.pdf')
+    const disposition = response.headers.get('Content-Disposition');
+    let filename = 'Laudo_AgroClima.pdf';
+    if (disposition && disposition.indexOf('filename=') !== -1) {
+      const matches = /filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/.exec(disposition);
+      if (matches != null && matches[1]) {
+        filename = matches[1].replace(/['"]/g, '');
+      }
+    }
+
+    // 6. Converte o fluxo binário em um arquivo virtual (Blob)
+    const blob = await response.blob();
+    const blobUrl = window.URL.createObjectURL(blob);
+
+    // 7. Simula um clique de mouse automático para salvar o arquivo no computador
+    const a = document.createElement('a');
+    a.href = blobUrl;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    // Limpa a memória temporária do navegador
+    window.URL.revokeObjectURL(blobUrl);
+
+    showToast('Laudo em PDF exportado com sucesso!', 'success');
+
+  } catch (error) {
+    console.error('Erro ao baixar laudo PDF:', error);
+    showToast(`Erro ao gerar PDF: ${error.message}`, 'error');
+  } finally {
+    // 8. Restaura o botão ao estado original (ativo e pronto para novo clique)
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = originalText;
+    }
   }
 }
 

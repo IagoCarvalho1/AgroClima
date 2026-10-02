@@ -114,3 +114,4 @@ class WeatherReport:
     alerts: list[AgronomicAlert]    # Lista com os alertas correspondentes a cada dia
     generated_at_str: str           # Data e hora em que o boletim foi emitido
     farm_id: str = "default"        # Identificador da fazenda
+    crop: str = "Geral"             # Cultura agrícola da fazenda (ex: Soja, Milho, Café)
