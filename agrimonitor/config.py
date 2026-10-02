@@ -1,18 +1,26 @@
-"""Gerenciador central de configurações e variáveis de ambiente com validação e tipagem estrita.
+"""Gerenciador Central de Configurações, Perfis de Ambiente (.env) e Validação de Segurança.
 
-COMO ESTE ARQUIVO FUNCIONA E POR QUE ELE EXISTE:
-1. Fonte Única da Verdade: Todas as senhas, tokens de API, coordenadas e limites de alerta
-   são lidos a partir do arquivo '.env' e centralizados aqui.
-2. Conversão de Tipos (Casting): O arquivo .env armazena tudo como texto (string).
-   Este módulo converte strings para tipos Python reais:
-   - "true" -> bool (True)
-   - "-15.9862" -> float (-15.9862)
-   - "587" -> int (587)
-3. Validação Preventiva (Fail-Fast): Se uma coordenada geográfica for impossível
-   (ex: latitude 120°) ou se um canal estiver ligado sem senha, o sistema avisa imediatamente
-   através da exceção `ConfigurationError` antes de iniciar a execução.
-4. Padrão Dataclasses Imutáveis: Usamos `@dataclass(frozen=True)` para que nenhuma parte
-   do código consiga alterar acidentalmente uma configuração durante o processamento.
+💡 O QUE É ESTE ARQUIVO? (EXPLICAÇÃO PARA LEIGOS)
+Pense neste arquivo como o 'Painel de Controle Central / Caixa de Fusíveis' do AgroClima!
+
+1. O PROBLEMA QUE ELE RESOLVE:
+   - Toda aplicação precisa de parâmetros: Qual é o fuso horário? Qual é o limite de vento?
+     Qual é a senha do banco?
+   - Se espalharmos esses valores em dezenas de arquivos diferentes, quando precisarmos trocar
+     a senha ou mudar a porta, teríamos que caçar linha por linha no projeto inteiro.
+   - Aqui nós centralizamos TUDO em um único lugar!
+
+2. A HIERARQUIA EM CASCATA (.env):
+   O sistema lê as configurações em camadas inteligentes (como uma cebola):
+   - Camada 1 (.env.base): Valores padrão seguros de fábrica.
+   - Camada 2 (.env.{ENVIRONMENT}): Ajustes para o ambiente atual (ex: .env.production).
+   - Camada 3 (.env): Ajustes locais do desenvolvedor na máquina dele.
+   - Camada 4 (Docker / Sistema Operacional): Tem o poder supremo e sobrescreve tudo se necessário!
+
+3. VALIDAÇÃO DEFENSIVA (Fail-Fast):
+   O que acontece se alguém digitar uma latitude errada como '500 graus' (que não existe na Terra)
+   ou esquecer a senha do e-mail?
+   O sistema recusa-se a ligar e emite um alerta claro no terminal ANTES de quebrar no meio da operação!
 """
 
 from __future__ import annotations
@@ -24,30 +32,21 @@ from dotenv import load_dotenv
 
 
 def _load_environment_hierarchy() -> str:
-    """Carrega a hierarquia de configurações no padrão nativo do Python (python-dotenv).
-
-    Ordem de precedência (do mais genérico ao mais específico):
-    1. .env.base (Configurações base padrão de fábrica)
-    2. .env.{ENVIRONMENT} (ex: .env.development, .env.test, .env.staging, .env.production)
-    3. .env (Sobrescrita local da máquina do desenvolvedor)
-    4. Variáveis de ambiente reais do sistema operacional / container (tem prioridade máxima)
-
-    Retorna o ambiente ativo (ex: 'development', 'test', 'staging', 'production').
-    """
+    """Lê os arquivos de ambiente em cascata, garantindo que variáveis do Docker tenham prioridade máxima."""
     # 1. Carrega as propriedades base globais (.env.base)
     base_env_path = Path(".env.base")
     if base_env_path.exists():
         load_dotenv(base_env_path, override=False)
 
-    # 2. Descobre qual é o ambiente ativo
+    # 2. Descobre qual é o ambiente ativo (padrão: 'development')
     current_env = os.getenv("ENVIRONMENT", "development").strip().lower()
 
-    # 3. Carrega o arquivo específico do ambiente
+    # 3. Carrega o arquivo específico do ambiente (ex: .env.production)
     env_profile_path = Path(f".env.{current_env}")
     if env_profile_path.exists():
         load_dotenv(env_profile_path, override=True)
 
-    # 4. Carrega o .env local caso exista (útil para segredos locais no dia a dia)
+    # 4. Carrega o .env local caso exista (útil para testes na máquina do desenvolvedor)
     local_env_path = Path(".env")
     if local_env_path.exists():
         load_dotenv(local_env_path, override=True)
@@ -55,13 +54,14 @@ def _load_environment_hierarchy() -> str:
     return current_env
 
 
-# Executa o carregamento em cascata
+# Executa o carregamento em cascata no instante em que o arquivo é importado
 ACTIVE_ENVIRONMENT = _load_environment_hierarchy()
 
 
 class ConfigurationError(Exception):
     """Exceção customizada disparada quando alguma variável do .env está ausente, inválida ou contraditória."""
     pass
+
 
 
 # =====================================================================

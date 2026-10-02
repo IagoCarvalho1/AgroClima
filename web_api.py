@@ -1,19 +1,23 @@
 """Servidor Web e API REST Multi-Tenant para o SaaS AgroClima 2.0.
 
-COMO ESTE BACKEND FUNCIONA NO MODELO SAAS:
-1. Autenticação e Gestão de Contas:
-   - `POST /api/auth/register`: Cadastro de novos produtores rurais.
-   - `POST /api/auth/login`: Autenticação e emissão de token JWT.
-   - `GET /api/auth/me`: Retorna os dados do cliente logado e o plano assinado.
+🍽️ ANALOGIA DO BALCÃO DO RESTAURANTE / GARÇOM (EXPLICAÇÃO PARA LEIGOS):
+1. O QUE É ESTE ARQUIVO?
+   Pense neste arquivo como o 'Grande Balcão de Recepção e Atendimento' da nossa fazenda digital:
+   - O Frontend (a tela bonita com botões, gráficos e mapas no navegador) é o 'Cliente na mesa'.
+   - O Backend (este arquivo FastAPI) é o 'Garçom' inteligente.
+   - Quando o cliente clica em "Ver Previsão da Minha Fazenda", ele faz um 'Pedido' (Requisição HTTP).
+   - O Garçom anota, confere se o cliente tem permissão (VIP/JWT), vai na cozinha (banco de dados
+     e satélites Open-Meteo), monta o prato no capricho (formata o JSON) e entrega na mesa!
 
-2. Gestão de Fazendas por Tenant (Isolamento de Dados):
-   - `GET /api/farms`: Devolve APENAS as fazendas cadastradas pelo usuário logado.
-   - `POST /api/farms`: Cadastra uma nova fazenda validando o limite máximo do plano.
-   - `DELETE /api/farms/{farm_id}`: Remove uma propriedade rural do produtor.
-
-3. Inteligência Meteorológica e Regras de Negócio:
-   - `GET /api/report`: Obtém a previsão da Open-Meteo, roda o motor agronômico
-     (vento para pulverização, chuva para solo, extremos de temperatura) e retorna o boletim.
+2. AS 4 GRANDES ESTAÇÕES DE TRABALHO DESTE BACKEND:
+   a) 🔐 Portaria e Segurança (/api/auth):
+      Cadastra produtores, valida senhas criptografadas e emite o Crachá VIP (Token JWT).
+   b) 💳 Setor Financeiro e Assinaturas (/api/billing):
+      Mostra os planos, gera Pix no Mercado Pago e libera cotas maiores quando o dinheiro cai.
+   c) 🌾 Gerência das Propriedades (/api/farms):
+      Permite cadastrar, listar e excluir fazendas com isolamento total (cada produtor só vê a sua).
+   d) ⛅ Central Meteorológica e Histórico (/api/report e /api/alerts/history):
+      Consulta satélites, calcula risco de deriva de vento e grava a caixa-preta de alertas da safra.
 """
 
 from __future__ import annotations

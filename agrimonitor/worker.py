@@ -1,14 +1,20 @@
 """Worker Agendado de Inteligência e Disparos Agroclimáticos (Passo 2).
 
-COMO ESTE WORKER OPERA NO MODELO DE NEGÓCIO SAAS:
-1. Ele é o coração do valor percebido pelo cliente que paga os planos 'pro' ou 'enterprise'.
-2. Executa rotineiramente todas as manhãs (ex: às 06h00) ou sob demanda.
-3. Busca no banco de dados todos os produtores com planos ativos que possuem alertas liberados ('whatsapp', 'telegram' ou 'email').
-4. Para cada propriedade do produtor:
-   - Consulta a previsão meteorológica com tolerância a falhas (Open-Meteo).
-   - Roda o motor de regras agronômicas (AgronomicAnalyzer).
-   - Formata a mensagem com foco em tomada de decisão operacional (janela de pulverização, chuva, extremos).
-   - Dispara a notificação personalizada no canal configurado (WhatsApp/Telegram/Email).
+🚜 ANALOGIA DO ENTREGADOR DE JORNAL DA MANHÃ (EXPLICAÇÃO PARA LEIGOS):
+1. O QUE É ESTE ARQUIVO?
+   Imagine que você contratou um agrônomo pessoal para acordar todos os dias às 05h30 da manhã,
+   olhar as imagens de radar e satélite da sua fazenda, calcular a velocidade do vento e
+   deixar um bilhete no seu WhatsApp antes do café da manhã dizendo:
+   "Bom dia, seu João! Hoje o vento vai passar de 25 km/h às 10h. Não aplique o veneno na soja hoje!"
+
+2. COMO ELE OPERA NO NOSSO SAAS?
+   - Ele é o robô que entrega o verdadeiro valor do plano pago ('Pro' ou 'Enterprise').
+   - Roda em segundo plano (como uma tarefa agendada / cron job).
+   - Consulta o banco de dados para achar todos os fazendeiros pagantes.
+   - Para cada fazenda, consulta a previsão do tempo na Open-Meteo.
+   - Passa os dados pelo motor de regras do AgronomicAnalyzer.
+   - Se houver alertas operacionais (chuva forte, geada, vento perigoso), envia a mensagem
+     formatada diretamente no WhatsApp do produtor!
 """
 
 from __future__ import annotations
@@ -41,10 +47,19 @@ class MorningDigestWorker:
     """Orquestrador responsável pela varredura e disparo matinal de boletins climáticos."""
 
     def __init__(self, weather_service: WeatherService | None = None) -> None:
+        # Permite injetar um serviço meteorológico específico ou cria um padrão com timeout de 15s
         self.weather_service = weather_service or WeatherService(timeout_seconds=15)
 
     def execute_digest_cycle(self, db: Session | None = None) -> dict[str, Any]:
-        """Varre todas as contas ativas com plano Pro/Enterprise e dispara as notificações."""
+        """Varre todas as contas ativas com plano Pro/Enterprise e dispara as notificações.
+        
+        PASSO A PASSO DA ROTINA:
+        1. Abre uma conexão com o banco de dados caso não tenha recebido uma pronta.
+        2. Faz um INNER JOIN entre as tabelas 'users' e 'plans'.
+        3. Filtra apenas usuários ativos com plano 'pro' ou 'enterprise'.
+        4. Para cada fazenda desses usuários, gera a previsão e dispara o WhatsApp.
+        5. Devolve um relatório estatístico com quantos fazendeiros e propriedades foram atendidos.
+        """
         should_close = False
         if db is None:
             db = SessionLocal()
@@ -59,7 +74,7 @@ class MorningDigestWorker:
         }
 
         try:
-            # Seleciona usuários ativos que não estejam no plano 'free'
+            # Seleciona usuários ativos que tenham contratado os planos pagos
             subscribed_users = (
                 db.query(User)
                 .join(Plan)
@@ -69,8 +84,10 @@ class MorningDigestWorker:
 
             logger.info("Iniciando ciclo matinal para %d produtores Pro/Enterprise...", len(subscribed_users))
 
+            # Itera sobre cada cliente da base
             for user in subscribed_users:
                 stats["users_processed"] += 1
+                # Busca apenas as fazendas ativas (enabled == True) pertencentes a este usuário
                 farms = db.query(FarmEntity).filter(FarmEntity.user_id == user.id, FarmEntity.enabled == True).all()
 
                 if not farms:
@@ -92,11 +109,20 @@ class MorningDigestWorker:
 
             return stats
         finally:
+            # Fecha a conexão do banco de dados com segurança para não travar o pool
             if should_close:
                 db.close()
 
     def _process_farm_alert(self, user: User, farm_entity: FarmEntity) -> None:
-        """Gera boletim da fazenda e dispara no WhatsApp ou canal correspondente."""
+        """Gera boletim da fazenda e dispara no WhatsApp ou canal correspondente.
+        
+        ETAPAS DE PROCESSAMENTO:
+        a) Converte o FarmEntity do banco no modelo de domínio imutável Farm.
+        b) Consulta a previsão dos próximos 3 dias no Open-Meteo.
+        c) Executa os cálculos agronômicos (chuva, vento, calor, frio).
+        d) Transforma o boletim em uma mensagem de texto elegante com emojis.
+        e) Dispara via WhatsAppNotifier (Meta / Twilio API).
+        """
         farm_domain = Farm(
             id=farm_entity.id,
             name=farm_entity.name,
@@ -107,16 +133,18 @@ class MorningDigestWorker:
             enabled=True,
         )
 
+        # Consulta meteorológica resiliente com cache
         forecasts = self.weather_service.get_3day_forecast(
             latitude=farm_domain.latitude,
             longitude=farm_domain.longitude,
             timezone=farm_domain.timezone,
         )
 
+        # Análise agronômica automatizada
         report = AgronomicAnalyzer.build_report(forecasts, farm=farm_domain, config=CONFIG)
         message_body = AgronomicAnalyzer.format_text_message(report)
 
-        # Destinatário do WhatsApp: telefone do usuário ou o configurado globalmente
+        # Destinatário do WhatsApp: telefone do usuário ou o configurado globalmente nas variáveis
         target_phone = user.phone_number or CONFIG.whatsapp.recipient
 
         logger.info(
@@ -126,7 +154,7 @@ class MorningDigestWorker:
             target_phone or user.email,
         )
 
-        # Se WhatsApp estiver configurado com credenciais válidas e não estiver em dry-run
+        # Se WhatsApp estiver configurado com credenciais válidas e não estiver em dry-run,
         # o WhatsAppNotifier faz o disparo real via Twilio/Meta API
         wa_notifier = WhatsAppNotifier(config=CONFIG)
         wa_notifier.send(message_body, subject=f"Alerta AgroClima - {farm_entity.name}")
