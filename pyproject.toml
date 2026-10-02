@@ -15,6 +15,7 @@ dependencies = [
     "pydantic-settings>=2.15.0",
     "python-dotenv>=1.0.0",
     "python-jose>=3.5.0",
+    "reportlab>=4.0.0",
     "requests>=2.31.0",
     "sqlalchemy>=2.0.52",
     "twilio>=8.0.0",

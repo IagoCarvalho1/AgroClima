@@ -1,15 +1,14 @@
 """Modelos de Dados Tipados em Memória (Domain Entities) para o AgroClima.
 
-💡 O QUE É ESTE ARQUIVO? (EXPLICAÇÃO PARA LEIGOS)
-Pense neste arquivo como os 'Moldes de Peças de Lego' do sistema.
-Quando buscamos a previsão do satélite ou lemos os dados de uma fazenda, o computador
-precisa de um molde padronizado para organizar essas informações na memória RAM.
+📦 ESTRUTURA E PAPEL DAS ENTIDADES DE DOMÍNIO:
+Este módulo centraliza os esquemas de dados em memória manipulados pela aplicação:
+- Define as estruturas tipadas para fazendas, previsões diárias, alertas de risco e relatórios consolidados.
 
-🛠️ POR QUE USAR @dataclass(frozen=True)?
-- 'frozen=True' significa CONGELADO / IMUTÁVEL.
-- Quando o satélite nos diz que vai fazer '28°C', esse dado vira uma verdade imutável.
-  Nenhuma outra parte do código pode acidentalmente alterar esse valor no meio do caminho.
-  Isso evita bugs difíceis de rastrear e garante 100% de integridade nos cálculos!
+🛠️ POR QUE UTILIZAR @dataclass(frozen=True)?
+- O parâmetro 'frozen=True' torna as instâncias das classes imutáveis após sua instanciação.
+- Garante que dados meteorológicos e parâmetros lidos das APIs externas não sofram mutações acidentais
+  durante o processamento pelos motores de análise.
+- Permite cálculo seguro de hashes e uso direto em coleções como conjuntos (sets) ou dicionários.
 """
 
 from __future__ import annotations
@@ -114,3 +113,4 @@ class WeatherReport:
     alerts: list[AgronomicAlert]    # Lista com os alertas correspondentes a cada dia
     generated_at_str: str           # Data e hora em que o boletim foi emitido
     farm_id: str = "default"        # Identificador da fazenda
+    crop: str = "Geral"             # Cultura agrícola da fazenda (ex: Soja, Milho, Café)

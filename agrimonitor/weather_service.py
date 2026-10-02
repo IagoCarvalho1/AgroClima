@@ -1,21 +1,19 @@
 """Serviço de Extração e Consumo da API Meteorológica Open-Meteo com Alta Resiliência.
 
-💡 O QUE É ESTE ARQUIVO? (EXPLICAÇÃO PARA LEIGOS)
-Pense neste arquivo como a 'Antena Parabólica / Receptor de Satélite' do AgroClima.
-- Nós não temos estações meteorológicas físicas em todas as fazendas do Brasil.
-- Por isso, nos conectamos via internet com os supercomputadores da Open-Meteo
-  (uma central global de previsão numérica de alta precisão).
-- Este arquivo manda a Latitude e a Longitude da fazenda e recebe de volta a previsão de vento, chuva e calor.
+🌐 INTEGRAÇÃO EXTERNA E ESTRATÉGIAS DE TOLERÂNCIA A FALHAS:
+Este módulo é responsável pela coleta de previsões do tempo e tratamento de conexões HTTP externas:
+- Realiza requisições para a API pública Open-Meteo enviando coordenadas geográficas (latitude e longitude).
+- Converte os dados brutos recebidos em formato JSON nas entidades de domínio tipadas (`DailyForecast`).
 
-🛡️ DESAFIOS DO MUNDO REAL RESOLVIDOS AQUI (RESILIÊNCIA):
-1. E se a internet oscilar ou o servidor do satélite piscar por 1 segundo?
-   - O código possui uma política de 'Retry' automático: tenta de novo até 3 vezes com espaçamento.
-2. E se o satélite demorar muito para responder?
-   - Temos um 'Timeout' de 15 segundos: nunca deixa o usuário esperando infinitamente.
-3. E se 1.000 fazendeiros entrarem no sistema ao mesmo tempo?
-   - Temos um 'Cache em Memória de 15 minutos': a previsão do tempo não muda a cada segundo!
-     Se o primeiro produtor consultou a fazenda em Brasília, a resposta fica guardada na memória.
-     As próximas 50 pessoas recebem a resposta em 0.002s sem gastar a cota da API externa!
+🛡️ MECANISMOS DE RESILIÊNCIA E OTIMIZAÇÃO:
+1. Política de Retentativas (HTTP Retries):
+   - Configurada via `urllib3.util.retry.Retry` para até 3 tentativas automáticas em caso de erros transitórios de rede
+     ou códigos de resposta HTTP 5xx (500, 502, 503, 504), com backoff exponencial.
+2. Controle de Timeout:
+   - Limite configurável (padrão 15 segundos) por requisição para evitar travamento em situações de lentidão externa.
+3. Cache em Memória:
+   - Armazena consultas por coordenadas com tempo de expiração (TTL de 15 minutos), reduzindo latência de resposta
+     para requisições repetidas e minimizando o tráfego de rede para a API externa.
 """
 
 from __future__ import annotations

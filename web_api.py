@@ -1,23 +1,23 @@
 """Servidor Web e API REST Multi-Tenant para o SaaS AgroClima 2.0.
 
-🍽️ ANALOGIA DO BALCÃO DO RESTAURANTE / GARÇOM (EXPLICAÇÃO PARA LEIGOS):
-1. O QUE É ESTE ARQUIVO?
-   Pense neste arquivo como o 'Grande Balcão de Recepção e Atendimento' da nossa fazenda digital:
-   - O Frontend (a tela bonita com botões, gráficos e mapas no navegador) é o 'Cliente na mesa'.
-   - O Backend (este arquivo FastAPI) é o 'Garçom' inteligente.
-   - Quando o cliente clica em "Ver Previsão da Minha Fazenda", ele faz um 'Pedido' (Requisição HTTP).
-   - O Garçom anota, confere se o cliente tem permissão (VIP/JWT), vai na cozinha (banco de dados
-     e satélites Open-Meteo), monta o prato no capricho (formata o JSON) e entrega na mesa!
+📡 PAPEL E RESPONSABILIDADES DESTE ARQUIVO (BACKEND HTTP API):
+1. O QUE ESTE ARQUIVO FAZ:
+   Este arquivo implementa o servidor web em FastAPI que recebe e responde a todas as requisições HTTP:
+   - O Frontend (navegador com HTML, CSS e JavaScript) envia requisições HTTP (GET, POST, DELETE).
+   - O Backend (este arquivo FastAPI) processa a requisição, valida regras de negócio e devolve JSON ou arquivos (PDF).
+   - Valida a identidade e permissões do usuário através de tokens de autenticação JWT.
+   - Comunica-se com o banco de dados PostgreSQL e com a API meteorológica externa Open-Meteo.
+   - Formata as respostas com códigos HTTP padronizados (200 OK, 201 Created, 401 Unauthorized, 404 Not Found).
 
 2. AS 4 GRANDES ESTAÇÕES DE TRABALHO DESTE BACKEND:
-   a) 🔐 Portaria e Segurança (/api/auth):
-      Cadastra produtores, valida senhas criptografadas e emite o Crachá VIP (Token JWT).
-   b) 💳 Setor Financeiro e Assinaturas (/api/billing):
-      Mostra os planos, gera Pix no Mercado Pago e libera cotas maiores quando o dinheiro cai.
-   c) 🌾 Gerência das Propriedades (/api/farms):
-      Permite cadastrar, listar e excluir fazendas com isolamento total (cada produtor só vê a sua).
-   d) ⛅ Central Meteorológica e Histórico (/api/report e /api/alerts/history):
-      Consulta satélites, calcula risco de deriva de vento e grava a caixa-preta de alertas da safra.
+   a) 🔐 Autenticação e Segurança (/api/auth):
+      Cadastra produtores, valida senhas com hash seguro e emite tokens JWT de acesso.
+   b) 💳 Faturamento e Planos (/api/billing):
+      Lista os planos disponíveis, integra pagamentos Pix e atualiza permissões de cota de fazendas.
+   c) 🌾 Gestão de Fazendas (/api/farms):
+      Cria, consulta e remove fazendas garantindo isolamento de dados por usuário (Multi-Tenant).
+   d) ⛅ Boletins Climáticos e Histórico (/api/report e /api/alerts/history):
+      Consulta a previsão meteorológica, processa os riscos agronômicos e grava o histórico de alertas.
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ import os
 from pathlib import Path
 from typing import Any
 
-from fastapi import Depends, FastAPI, HTTPException, Query, status
+from fastapi import Depends, FastAPI, HTTPException, Query, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -834,6 +834,116 @@ def get_farm_report(
             for al in report.alerts
         ],
         formatted_message=formatted_text,
+    )
+
+
+# =====================================================================
+# 📄 Endpoint de Emissão de Laudos e Relatórios Executivos em PDF
+# =====================================================================
+
+@app.get("/api/report/pdf")
+def download_farm_report_pdf(
+    farm_id: str | None = Query(default=None, description="ID da fazenda do usuário"),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> Response:
+    """Gera e devolve o laudo agronômico completo em formato PDF para download.
+    
+    📄 FINALIDADE E FLUXO DESTA ROTA (EMISSÃO DE RELATÓRIO PDF):
+    - Permite ao produtor rural baixar um documento oficial contendo dados climáticos e alertas para:
+      1. Comprovação de riscos ou perdas climáticas junto a seguradoras agrícolas (Proagro).
+      2. Apresentação a instituições financeiras para concessão de crédito rural.
+      3. Apoio às decisões operacionais da equipe de campo (ex.: janelas de dessecação e pulverização).
+    
+    Passo a passo da rota:
+    1. Localiza a fazenda do usuário logado (garante isolamento Multi-Tenant).
+    2. Consulta as previsões meteorológicas com tolerância a falhas.
+    3. Roda a análise de riscos agronômicos.
+    4. Aciona o `PdfReportGenerator` que desenha o documento A4 com tabelas e caixas de alerta.
+    5. Retorna o binário com cabeçalho 'application/pdf' e gatilho de download 'attachment'.
+    """
+    # -----------------------------------------------------------------
+    # ETAPA 1: Identificação da Fazenda do Produtor (Isolamento Multi-Tenant)
+    # -----------------------------------------------------------------
+    target_farm: FarmEntity | None = None
+
+    # Se um ID de fazenda foi enviado na URL (ex: ?farm_id=123), buscamos apenas se for dele
+    if farm_id:
+        target_farm = (
+            db.query(FarmEntity)
+            .filter(FarmEntity.id == farm_id, FarmEntity.user_id == current_user.id)
+            .first()
+        )
+
+    # Se nenhum ID veio na URL, seleciona a primeira fazenda ativa do fazendeiro logado
+    if not target_farm:
+        target_farm = (
+            db.query(FarmEntity)
+            .filter(FarmEntity.user_id == current_user.id, FarmEntity.enabled == True)
+            .first()
+        )
+
+    # Se ele ainda não tiver nenhuma fazenda cadastrada, avisa com erro HTTP 404
+    if not target_farm:
+        raise HTTPException(
+            status_code=404,
+            detail="Nenhuma propriedade rural cadastrada para emissão do relatório.",
+        )
+
+    # -----------------------------------------------------------------
+    # ETAPA 2: Conversão para o Modelo de Domínio (Farm)
+    # -----------------------------------------------------------------
+    farm_domain = Farm(
+        id=target_farm.id,
+        name=target_farm.name,
+        latitude=target_farm.latitude,
+        longitude=target_farm.longitude,
+        timezone=target_farm.timezone,
+        crop=target_farm.crop,
+        enabled=True,
+    )
+
+    # -----------------------------------------------------------------
+    # ETAPA 3: Coleta dos Dados Meteorológicos de Alta Precisão (Open-Meteo)
+    # -----------------------------------------------------------------
+    try:
+        forecasts = weather_service.get_3day_forecast(
+            latitude=farm_domain.latitude,
+            longitude=farm_domain.longitude,
+            timezone=farm_domain.timezone,
+        )
+    except WeatherServiceError as exc:
+        raise HTTPException(
+            status_code=502,
+            detail=f"Não foi possível obter dados meteorológicos para gerar o laudo: {exc}",
+        )
+
+    # -----------------------------------------------------------------
+    # ETAPA 4: Motor de Análise Agronômica e Avaliação de Risco Operacional
+    # -----------------------------------------------------------------
+    report = AgronomicAnalyzer.build_report(forecasts, farm=farm_domain, config=CONFIG)
+
+    # -----------------------------------------------------------------
+    # ETAPA 5: Desenho do Arquivo PDF com ReportLab na Memória RAM
+    # -----------------------------------------------------------------
+    from agrimonitor.pdf_generator import PdfReportGenerator
+    pdf_bytes = PdfReportGenerator.generate_pdf_bytes(report, user_name=current_user.full_name)
+
+    # Sanitiza o nome da fazenda para evitar caracteres inválidos no nome do arquivo baixado
+    # Ex: 'Fazenda Santa Rita #01' vira 'Laudo_AgroClima_Fazenda_Santa_Rita__01.pdf'
+    clean_farm_slug = "".join(c if c.isalnum() else "_" for c in target_farm.name)
+    filename = f"Laudo_AgroClima_{clean_farm_slug}.pdf"
+
+    # -----------------------------------------------------------------
+    # ETAPA 6: Devolução em Streaming Binário com Cabeçalhos HTTP Oficiais
+    # -----------------------------------------------------------------
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "Cache-Control": "no-cache",
+        },
     )
 
 

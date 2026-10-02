@@ -1,15 +1,11 @@
 """Inicialização Automática e Carga de Dados Iniciais (Seeds) do Banco de Dados.
 
-💡 O QUE É ESTE ARQUIVO? (EXPLICAÇÃO PARA LEIGOS)
-Pense neste arquivo como o 'Decorador e Estoquista' da fazenda no dia da inauguração!
-Quando ligamos o servidor pela primeira vez com o banco de dados vazio:
-1. Ele ergue as paredes das tabelas físicas (`Base.metadata.create_all`).
-2. Cadastra os planos comerciais de prateleira (Produtor Start, Pro e Enterprise).
-3. Cria um usuário modelo para testes (`demo@agroclima.com` com senha `senha123`).
-4. Cadastra duas fazendas reais (uma em Brasília/DF e outra em Rio Verde/GO).
-
-Tudo isso acontece em menos de 1 segundo! Assim, qualquer desenvolvedor ou cliente
-que abrir o sistema já encontra tudo funcionando perfeitamente sem telas em branco!
+🗄️ FUNCIONAMENTO TÉCNICO (PROVISIONAMENTO E SEEDING):
+Este módulo realiza a configuração inicial do banco de dados na inicialização do sistema:
+1. Criação de Tabelas: Executa `Base.metadata.create_all` para criar as tabelas ausentes no PostgreSQL/SQLite.
+2. Inserção de Planos Padrão: Garante a persistência dos registros dos planos 'free', 'pro' e 'enterprise'.
+3. Criação de Usuário Padrão para Testes: Insere um usuário de demonstração (`demo@agroclima.com`) com hash PBKDF2 válido.
+4. Vinculação de Fazendas de Exemplo: Cadastra coordenadas geográficas reais de teste vinculadas a esse usuário.
 """
 
 from __future__ import annotations

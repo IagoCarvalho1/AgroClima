@@ -313,6 +313,12 @@
           <p class="page-subtitle" id="displayCoordsAndDate">Carregando coordenadas e dados agroclimáticos...</p>
         </div>
         <div class="actions">
+          <!-- Botão de Ação Rápida: Emite e Baixa o Laudo Técnico Agroclimático em PDF -->
+          <button class="btn-pdf-export" id="btnDownloadPdf" onclick="handleDownloadPdfReport()"
+            title="Exportar Laudo Agronômico Executivo em PDF">
+            <span>📄</span>
+            <span>Laudo Técnico (PDF)</span>
+          </button>
           <button class="btn-delete-farm" id="btnDeleteFarm" onclick="handleDeleteCurrentFarm()"
             title="Excluir propriedade ativa">
             🗑️ Excluir Fazenda
@@ -610,8 +616,8 @@
     <span class="toast-message" id="toastMessage">Ação realizada com sucesso</span>
   </div>
 
-  <!-- Carregamento do Script de Controle JavaScript da Aplicação com cache-buster v=2.5 -->
-  <script src="/static/app.js?v=2.5"></script>
+  <!-- Carregamento do Script de Controle JavaScript da Aplicação com cache-buster v=2.7 -->
+  <script src="/static/app.js?v=2.7"></script>
 </body>
 
 </html>

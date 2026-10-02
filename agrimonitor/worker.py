@@ -1,20 +1,13 @@
 """Worker Agendado de Inteligência e Disparos Agroclimáticos (Passo 2).
 
-🚜 ANALOGIA DO ENTREGADOR DE JORNAL DA MANHÃ (EXPLICAÇÃO PARA LEIGOS):
-1. O QUE É ESTE ARQUIVO?
-   Imagine que você contratou um agrônomo pessoal para acordar todos os dias às 05h30 da manhã,
-   olhar as imagens de radar e satélite da sua fazenda, calcular a velocidade do vento e
-   deixar um bilhete no seu WhatsApp antes do café da manhã dizendo:
-   "Bom dia, seu João! Hoje o vento vai passar de 25 km/h às 10h. Não aplique o veneno na soja hoje!"
-
-2. COMO ELE OPERA NO NOSSO SAAS?
-   - Ele é o robô que entrega o verdadeiro valor do plano pago ('Pro' ou 'Enterprise').
-   - Roda em segundo plano (como uma tarefa agendada / cron job).
-   - Consulta o banco de dados para achar todos os fazendeiros pagantes.
-   - Para cada fazenda, consulta a previsão do tempo na Open-Meteo.
-   - Passa os dados pelo motor de regras do AgronomicAnalyzer.
-   - Se houver alertas operacionais (chuva forte, geada, vento perigoso), envia a mensagem
-     formatada diretamente no WhatsApp do produtor!
+🚜 ROTINA DE PROCESSAMENTO EM SEGUNDO PLANO (CRON BATCH WORKER):
+1. O QUE ESTE ARQUIVO FAZ:
+   Executa o processamento em lote programado para monitoramento climático automatizado:
+   - Consulta o banco de dados filtrando os usuários ativos com planos pagos ('pro' ou 'enterprise').
+   - Para cada fazenda desses usuários, obtém a previsão climática atualizada via Open-Meteo.
+   - Aplica as regras agronômicas de avaliação de risco (AgronomicAnalyzer).
+   - Quando identifica condições críticas ou advertências operacionais (chuva excessiva, geada, rajadas de vento),
+     formata os dados e aciona os canais configurados (WhatsApp, Telegram ou E-mail) para entrega direta ao produtor.
 """
 
 from __future__ import annotations

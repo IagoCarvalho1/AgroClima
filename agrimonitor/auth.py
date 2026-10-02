@@ -1,21 +1,20 @@
 """Módulo de Autenticação, Criptografia de Senhas e Emissão de Tokens JWT.
 
-💡 O QUE É ESTE ARQUIVO? (EXPLICAÇÃO PARA LEIGOS)
-Pense neste arquivo como a 'Portaria e Segurança' do AgroClima.
-Ele resolve dois grandes problemas de qualquer aplicativo na internet:
+🔐 FUNCIONAMENTO DO MÓDULO DE SEGURANÇA:
+Este módulo implementa os mecanismos de segurança e controle de acesso da aplicação:
 
-1. ONDE E COMO GUARDAR AS SENHAS COM SEGURANÇA?
-   - Nunca guardamos a senha real digitada pelo produtor (ex: 'senha123').
-   - Em vez disso, passamos a senha por um 'triturador matemático' (função hash PBKDF2 com Salt).
-   - O resultado vira uma sequência de letrinhas e números aleatórios. Mesmo se um invasor
-     roubar o banco de dados, ele nunca conseguirá reverter o texto para descobrir a senha original!
+1. CRIPTOGRAFIA DE SENHAS (PBKDF2 com Salt):
+   - As senhas dos usuários nunca são armazenadas em texto plano.
+   - Aplica a derivação criptográfica de chaves PBKDF2 utilizando o algoritmo HMAC-SHA256 com Salt aleatório
+     (16 bytes) e 100.000 iterações.
+   - Em caso de acesso não autorizado à base de dados, a função unidirecional impede a recuperação reversa da senha original.
 
-2. COMO LEMBRAR QUEM É O CLIENTE A CADA CLIQUE?
-   - Quando o fazendeiro faz o login correto, a portaria entrega para o navegador dele
-     um 'Crachá Digital Criptografado' chamado JWT (JSON Web Token).
-   - Esse crachá tem validade (7 dias) e é assinado matematicamente pela nossa chave secreta.
-   - A cada clique na tela (ver previsão, cadastrar fazenda), o navegador mostra esse crachá.
-     O servidor confere a assinatura em 0.001s e libera o acesso sem precisar pedir a senha de novo!
+2. EMISSÃO E VALIDAÇÃO DE SESSÕES VIA JWT (JSON Web Token):
+   - Após a validação bem-sucedida das credenciais (e-mail e senha), o servidor emite um token JWT assinado criptograficamente
+     com a chave secreta da aplicação (HMAC-SHA256).
+   - O token contém o identificador do usuário e tempo de expiração definido (ex.: 7 dias).
+   - Em cada requisição subsequente, o cliente envia esse token no cabeçalho HTTP 'Authorization: Bearer <token>',
+     permitindo que o backend autentique o usuário sem consultar repetidamente a senha.
 """
 
 from __future__ import annotations

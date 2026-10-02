@@ -1,21 +1,19 @@
 """Motor de Regras de Negócio e Análise de Risco Agronômico.
 
-💡 O QUE É ESTE ARQUIVO? (EXPLICAÇÃO PARA LEIGOS)
-Pense neste arquivo como o 'Agrônomo Especialista Virtual' do AgroClima.
-- A API do satélite apenas nos entrega números frios: "Amanhã vai fazer 24 km/h de vento e 35mm de chuva".
-- O produtor rural não quer só números, ele quer saber:
-  "Eu posso ligar o trator para passar defensivo na lavoura ou o veneno vai voar para o vizinho?"
-  "Eu posso entrar com a colheitadeira pesada ou ela vai atolar no barro?"
-  "Vai ter geada que pode matar os pés de café?"
+🌾 FUNCIONAMENTO TÉCNICO (MOTOR DE REGRAS AGRONÔMICAS):
+Este módulo avalia as séries temporais de previsão meteorológica contra limites agronômicos operacionais:
+- Recebe dados quantitativos de precipitação (mm), velocidade e rajadas de vento (km/h) e temperaturas extremas (°C).
+- Identifica janelas operacionais seguras ou impeditivas para manejo de lavoura:
+  * Risco de deriva em aplicações defensivas por rajadas de vento.
+  * Condições de saturação hídrica e inviabilidade de tráfego de maquinário pesado por chuvas intensas.
+  * Riscos biológicos causados por geadas severas ou temperaturas críticas.
+- Gera instâncias de `AgronomicAlert` com severidade categorizada (INFO, WARNING, CRITICAL) e recomendações práticas.
 
-Este arquivo pega as previsões climáticas, passa por um filtro de regras agronômicas
-e cospe alertas operacionais inteligentes com alertas coloridos (Verde/Amarelo/Vermelho)!
-
-🏗️ PADRÃO DE DESIGN UTILIZADO: Strategy Pattern
-Cada risco agrícola é uma 'Regra' independente:
-- RainRule: Avalia risco de barro e atolamento de máquinas.
-- WindRule: Avalia risco de deriva (vento forte estragando a pulverização).
-- TemperatureRule: Avalia risco de geada congelante ou estresse térmico por calor extremo.
+🏗️ PADRÃO DE PROJETO (STRATEGY PATTERN):
+Cada categoria de risco é implementada como uma classe de regra especializada derivada de `RiskRule`:
+- RainRule: Avalia precipitação acumulada e riscos de alagamento/atolamento.
+- WindRule: Avalia velocidade contínua e rajadas de vento para segurança de pulverização.
+- TemperatureRule: Avalia eventos de frio extremo (geada) e calor estressante para a cultura.
 """
 
 from __future__ import annotations
@@ -258,6 +256,7 @@ class AgronomicAnalyzer:
         lat = farm.latitude if farm else config.farm.latitude
         lon = farm.longitude if farm else config.farm.longitude
         farm_id = farm.id if farm else config.farm.farm_id
+        crop = farm.crop if farm else config.farm.crop
 
         return WeatherReport(
             farm_name=farm_name,
@@ -267,6 +266,7 @@ class AgronomicAnalyzer:
             alerts=alerts,
             generated_at_str=now_str,
             farm_id=farm_id,
+            crop=crop,
         )
 
     @staticmethod
