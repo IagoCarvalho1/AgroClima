@@ -258,6 +258,7 @@ class AgronomicAnalyzer:
         lat = farm.latitude if farm else config.farm.latitude
         lon = farm.longitude if farm else config.farm.longitude
         farm_id = farm.id if farm else config.farm.farm_id
+        crop = farm.crop if farm else config.farm.crop
 
         return WeatherReport(
             farm_name=farm_name,
@@ -267,6 +268,7 @@ class AgronomicAnalyzer:
             alerts=alerts,
             generated_at_str=now_str,
             farm_id=farm_id,
+            crop=crop,
         )
 
     @staticmethod

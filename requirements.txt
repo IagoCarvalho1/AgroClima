@@ -1,6 +1,25 @@
+# ==============================================================================
+# 📦 DEPENDÊNCIAS DO PROJETO AGROCLIMA
+# Lista de bibliotecas externas que o Python baixa para o sistema funcionar
+# ==============================================================================
+
+# 🌐 Comunicação HTTP com os satélites meteorológicos da Open-Meteo e APIs externas
 requests>=2.31.0
+
+# 🔐 Leitura de senhas, chaves secretas e configurações dos arquivos .env
 python-dotenv>=1.0.0
+
+# 📱 Disparo oficial de mensagens de alerta no WhatsApp e SMS via Twilio
 twilio>=8.0.0
+
+# 🧪 Bateria de testes automatizados para garantir que o sistema não quebre
 pytest>=8.0.0
+
+# 🚀 Framework web moderno e ultra-rápido para construir a API REST
 fastapi>=0.110.0
+
+# ⚡ Servidor web ASGI leve que coloca o FastAPI no ar (escuta na porta 8000)
 uvicorn>=0.28.0
+
+# 📄 Motor de geração de documentos e laudos técnicos executivos em PDF
+reportlab>=4.0.0
