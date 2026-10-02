@@ -420,3 +420,393 @@
 2026-08-26 10:11:55,573 [INFO] (agrimonitor.notifier) Disparo de WhatsApp desabilitado nas configurações.
 2026-08-26 10:11:57,259 [INFO] (agrimonitor.notifier) Telegram enviado com sucesso para chat -1004306082452!
 2026-08-26 10:11:57,263 [INFO] (RPA_AgroClima) === PROCESSO RPA FINALIZADO COM SUCESSO ===
+2026-09-02 16:18:09,496 [INFO] (AgroClima) === INICIALIZANDO AGROCLIMA 2.0 (MODO: PRODUÇÃO) ===
+2026-09-02 16:18:09,497 [INFO] (AgroClima) Fazendas ativas carregadas: 1
+2026-09-02 16:18:09,501 [INFO] (AgroClima) --- Monitorando Propriedade: Fazenda PAD-DF (Brasília) (ID: farm-01 | Lat: -15.9862, Lon: -47.4326) ---
+2026-09-02 16:18:09,501 [INFO] (agrimonitor.weather_service) Requisitando dados climáticos de Open-Meteo (Lat: -15.9862, Lon: -47.4326)...
+2026-09-02 16:18:30,364 [INFO] (AgroClima) === INICIALIZANDO AGROCLIMA 2.0 (MODO: DRY-RUN (SIMULAÇÃO)) ===
+2026-09-02 16:18:30,365 [INFO] (AgroClima) Fazendas ativas carregadas: 1
+2026-09-02 16:18:30,366 [INFO] (AgroClima) --- Monitorando Propriedade: Fazenda PAD-DF (Brasília) (ID: farm-01 | Lat: -15.9862, Lon: -47.4326) ---
+2026-09-02 16:18:30,366 [INFO] (agrimonitor.weather_service) Requisitando dados climáticos de Open-Meteo (Lat: -15.9862, Lon: -47.4326)...
+2026-09-02 16:18:45,991 [WARNING] (urllib3.connectionpool) Retrying (Retry(total=2, connect=None, read=None, redirect=None, status=None)) after connection broken by 'ReadTimeoutError("HTTPSConnectionPool(host='api.open-meteo.com', port=443): Read timed out. (read timeout=15)")': /v1/forecast?latitude=-15.9862&longitude=-47.4326&daily=temperature_2m_max&daily=temperature_2m_min&daily=precipitation_probability_max&daily=precipitation_sum&daily=wind_speed_10m_max&forecast_days=3&timezone=America%2FSao_Paulo
+2026-09-02 16:19:04,618 [WARNING] (urllib3.connectionpool) Retrying (Retry(total=1, connect=None, read=None, redirect=None, status=None)) after connection broken by 'ReadTimeoutError("HTTPSConnectionPool(host='api.open-meteo.com', port=443): Read timed out. (read timeout=15)")': /v1/forecast?latitude=-15.9862&longitude=-47.4326&daily=temperature_2m_max&daily=temperature_2m_min&daily=precipitation_probability_max&daily=precipitation_sum&daily=wind_speed_10m_max&forecast_days=3&timezone=America%2FSao_Paulo
+2026-09-02 16:19:38,415 [ERROR] (agrimonitor.weather_service) Falha de rede/conexão na comunicação com Open-Meteo: HTTPSConnectionPool(host='api.open-meteo.com', port=443): Max retries exceeded with url: /v1/forecast?latitude=-15.9862&longitude=-47.4326&daily=temperature_2m_max&daily=temperature_2m_min&daily=precipitation_probability_max&daily=precipitation_sum&daily=wind_speed_10m_max&forecast_days=3&timezone=America%2FSao_Paulo (Caused by ReadTimeoutError("HTTPSConnectionPool(host='api.open-meteo.com', port=443): Read timed out. (read timeout=15)"))
+2026-09-02 16:19:38,415 [ERROR] (AgroClima) Falha meteorológica para fazenda Fazenda PAD-DF (Brasília): Falha de rede/conexão na comunicação com Open-Meteo: HTTPSConnectionPool(host='api.open-meteo.com', port=443): Max retries exceeded with url: /v1/forecast?latitude=-15.9862&longitude=-47.4326&daily=temperature_2m_max&daily=temperature_2m_min&daily=precipitation_probability_max&daily=precipitation_sum&daily=wind_speed_10m_max&forecast_days=3&timezone=America%2FSao_Paulo (Caused by ReadTimeoutError("HTTPSConnectionPool(host='api.open-meteo.com', port=443): Read timed out. (read timeout=15)"))
+2026-09-02 16:19:38,415 [INFO] (AgroClima) === AGROCLIMA 2.0 FINALIZADO EM 68.05s: 0/1 PROPRIEDADES PROCESSADAS COM SUCESSO ===
+2026-09-02 16:19:48,624 [INFO] (AgroClima) === INICIALIZANDO AGROCLIMA 2.0 (MODO: PRODUÇÃO) ===
+2026-09-02 16:19:48,625 [INFO] (AgroClima) Fazendas ativas carregadas: 1
+2026-09-02 16:19:48,626 [INFO] (AgroClima) --- Monitorando Propriedade: Fazenda PAD-DF (Brasília) (ID: farm-01 | Lat: -15.9862, Lon: -47.4326) ---
+2026-09-02 16:19:48,627 [INFO] (AgroClima) Resumo do Boletim gerado para Fazenda PAD-DF (Brasília):
+🌾 *BOLETIM AGROCLIMÁTICO DIÁRIO* 🌾
+📍 *Local:* Fazenda PAD-DF (Brasília)
+🕒 *Emitido em:* 02/09/2026 às 16:19
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📅 *Previsão para 15/09:*
+  🌡️ Temp: Min 18.0°C | Máx 31.0°C
+  🌧️ Precipitação: 0.0 mm (Prob: 30%)
+  💨 Vento Máx: 15.0 km/h
+  ✅ *Condições operacionais favoráveis.*
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🤖 _RPA AgroClima - Sistema Automatizado de Decisão de Campo_
+2026-09-02 16:19:48,627 [INFO] (agrimonitor.notifier) [E-mail] Notificações desabilitadas nas configurações.
+2026-09-02 16:19:48,627 [INFO] (agrimonitor.notifier) [WhatsApp] Notificações desabilitadas nas configurações.
+2026-09-02 16:19:48,628 [INFO] (agrimonitor.notifier) [Telegram] Notificações desabilitadas nas configurações.
+2026-09-02 16:19:48,628 [INFO] (AgroClima) Resultado das notificações para Fazenda PAD-DF (Brasília): {'EmailNotifier': False, 'WhatsAppNotifier': False, 'TelegramNotifier': False}
+2026-09-02 16:19:48,628 [INFO] (AgroClima) === AGROCLIMA 2.0 FINALIZADO EM 0.00s: 1/1 PROPRIEDADES PROCESSADAS COM SUCESSO ===
+2026-09-02 16:19:53,648 [INFO] (AgroClima) === INICIALIZANDO AGROCLIMA 2.0 (MODO: DRY-RUN (SIMULAÇÃO)) ===
+2026-09-02 16:19:53,649 [INFO] (AgroClima) Fazendas ativas carregadas: 1
+2026-09-02 16:19:53,650 [INFO] (AgroClima) --- Monitorando Propriedade: Fazenda PAD-DF (Brasília) (ID: farm-01 | Lat: -15.9862, Lon: -47.4326) ---
+2026-09-02 16:19:53,651 [INFO] (AgroClima) Resumo do Boletim gerado para Fazenda PAD-DF (Brasília):
+🌾 *BOLETIM AGROCLIMÁTICO DIÁRIO* 🌾
+📍 *Local:* Fazenda PAD-DF (Brasília)
+🕒 *Emitido em:* 02/09/2026 às 16:19
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📅 *Previsão para 15/09:*
+  🌡️ Temp: Min 18.0°C | Máx 31.0°C
+  🌧️ Precipitação: 45.0 mm (Prob: 30%)
+  💨 Vento Máx: 25.0 km/h
+
+  ⚠️ *AVISOS AO GERENTE DE CAMPO [ATENÇÃO]:*
+   • 🌧️ ALERTA DE CHUVA: Acumulado previsto de 45.0 mm (Limite Atenção: 30.0 mm). Condição potencialmente desfavorável para trafegabilidade de máquinas pesadas em talhões argilosos.
+   • 💨 ALERTA DE VENTO: Rajadas de até 25.0 km/h (Limite Atenção: 20.0 km/h). Condição potencialmente desfavorável para pulverização de defensivos agrícolas devido ao risco de deriva.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🤖 _RPA AgroClima - Sistema Automatizado de Decisão de Campo_
+2026-09-02 16:19:53,652 [INFO] (agrimonitor.notifier) [DRY-RUN] [E-mail] Mensagem simulada com sucesso para: [] | Assunto: ⚠️ [ATENÇÃO - ALERTA METEOROLÓGICO] Previsão & Alertas - Fazenda PAD-DF (Brasília)
+2026-09-02 16:19:53,652 [INFO] (agrimonitor.notifier) [DRY-RUN] [WhatsApp] Mensagem simulada para .
+2026-09-02 16:19:53,652 [INFO] (agrimonitor.notifier) [DRY-RUN] [Telegram] Mensagem simulada para chat .
+2026-09-02 16:19:53,652 [INFO] (AgroClima) Resultado das notificações para Fazenda PAD-DF (Brasília): {'EmailNotifier': True, 'WhatsAppNotifier': True, 'TelegramNotifier': True}
+2026-09-02 16:19:53,656 [INFO] (AgroClima) === AGROCLIMA 2.0 FINALIZADO EM 0.01s: 1/1 PROPRIEDADES PROCESSADAS COM SUCESSO ===
+2026-09-02 16:25:49,716 [INFO] (AgroClima) === INICIALIZANDO AGROCLIMA 2.0 (MODO: PRODUÇÃO) ===
+2026-09-02 16:25:49,717 [INFO] (AgroClima) Fazendas ativas carregadas: 1
+2026-09-02 16:25:49,719 [INFO] (AgroClima) --- Monitorando Propriedade: Fazenda Modelo - PAD-DF (ID: farm-01 | Lat: -15.9862, Lon: -47.4326) ---
+2026-09-02 16:25:49,720 [INFO] (agrimonitor.weather_service) Requisitando dados climáticos de Open-Meteo (Lat: -15.9862, Lon: -47.4326)...
+2026-09-02 16:26:05,466 [WARNING] (urllib3.connectionpool) Retrying (Retry(total=2, connect=None, read=None, redirect=None, status=None)) after connection broken by 'ReadTimeoutError("HTTPSConnectionPool(host='api.open-meteo.com', port=443): Read timed out. (read timeout=15)")': /v1/forecast?latitude=-15.9862&longitude=-47.4326&daily=temperature_2m_max&daily=temperature_2m_min&daily=precipitation_probability_max&daily=precipitation_sum&daily=wind_speed_10m_max&forecast_days=3&timezone=America%2FSao_Paulo
+2026-09-02 16:26:15,696 [ERROR] (agrimonitor.weather_service) Falha de rede/conexão na comunicação com Open-Meteo: HTTPSConnectionPool(host='api.open-meteo.com', port=443): Max retries exceeded with url: /v1/forecast?latitude=-15.9862&longitude=-47.4326&daily=temperature_2m_max&daily=temperature_2m_min&daily=precipitation_probability_max&daily=precipitation_sum&daily=wind_speed_10m_max&forecast_days=3&timezone=America%2FSao_Paulo (Caused by ResponseError('too many 503 error responses'))
+2026-09-02 16:26:15,698 [ERROR] (AgroClima) Falha meteorológica para fazenda Fazenda Modelo - PAD-DF: Falha de rede/conexão na comunicação com Open-Meteo: HTTPSConnectionPool(host='api.open-meteo.com', port=443): Max retries exceeded with url: /v1/forecast?latitude=-15.9862&longitude=-47.4326&daily=temperature_2m_max&daily=temperature_2m_min&daily=precipitation_probability_max&daily=precipitation_sum&daily=wind_speed_10m_max&forecast_days=3&timezone=America%2FSao_Paulo (Caused by ResponseError('too many 503 error responses'))
+2026-09-02 16:26:15,699 [INFO] (AgroClima) === AGROCLIMA 2.0 FINALIZADO EM 25.98s: 0/1 PROPRIEDADES PROCESSADAS COM SUCESSO ===
+2026-09-02 16:29:14,326 [INFO] (AgroClima) === INICIALIZANDO AGROCLIMA 2.0 (MODO: PRODUÇÃO) ===
+2026-09-02 16:29:14,327 [INFO] (AgroClima) Fazendas ativas carregadas: 1
+2026-09-02 16:29:14,329 [INFO] (AgroClima) --- Monitorando Propriedade: Fazenda Modelo - PAD-DF (ID: farm-01 | Lat: -15.9862, Lon: -47.4326) ---
+2026-09-02 16:29:14,329 [INFO] (agrimonitor.weather_service) Requisitando dados climáticos de Open-Meteo (Lat: -15.9862, Lon: -47.4326)...
+2026-09-02 16:29:17,261 [INFO] (agrimonitor.weather_service) Previsão meteorológica obtida com sucesso (3 dias processados).
+2026-09-02 16:29:17,261 [INFO] (AgroClima) Resumo do Boletim gerado para Fazenda Modelo - PAD-DF:
+🌾 *BOLETIM AGROCLIMÁTICO DIÁRIO* 🌾
+📍 *Local:* Fazenda Modelo - PAD-DF
+🕒 *Emitido em:* 02/09/2026 às 16:29
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📅 *Previsão para 02/09:*
+  🌡️ Temp: Min 19.7°C | Máx 29.0°C
+  🌧️ Precipitação: 1.9 mm (Prob: 57%)
+  💨 Vento Máx: 23.9 km/h
+
+  ⚠️ *AVISOS AO GERENTE DE CAMPO [ATENÇÃO]:*
+   • 💨 ALERTA DE VENTO: Rajadas de até 23.9 km/h (Limite Atenção: 20.0 km/h). Condição potencialmente desfavorável para pulverização de defensivos agrícolas devido ao risco de deriva.
+
+📅 *Previsão para 03/09:*
+  🌡️ Temp: Min 18.3°C | Máx 31.8°C
+  🌧️ Precipitação: 0.1 mm (Prob: 20%)
+  💨 Vento Máx: 15.0 km/h
+  ✅ *Condições operacionais favoráveis.*
+
+📅 *Previsão para 04/09:*
+  🌡️ Temp: Min 20.0°C | Máx 32.5°C
+  🌧️ Precipitação: 0.8 mm (Prob: 61%)
+  💨 Vento Máx: 15.8 km/h
+  ✅ *Condições operacionais favoráveis.*
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🤖 _RPA AgroClima - Sistema Automatizado de Decisão de Campo_
+2026-09-02 16:29:17,264 [INFO] (agrimonitor.notifier) [E-mail] Notificações desabilitadas nas configurações.
+2026-09-02 16:29:17,264 [INFO] (agrimonitor.notifier) [WhatsApp] Notificações desabilitadas nas configurações.
+2026-09-02 16:29:17,265 [INFO] (agrimonitor.notifier) [Telegram] Notificações desabilitadas nas configurações.
+2026-09-02 16:29:17,265 [INFO] (AgroClima) Resultado das notificações para Fazenda Modelo - PAD-DF: {'EmailNotifier': False, 'WhatsAppNotifier': False, 'TelegramNotifier': False}
+2026-09-02 16:29:17,270 [INFO] (AgroClima) === AGROCLIMA 2.0 FINALIZADO EM 2.94s: 1/1 PROPRIEDADES PROCESSADAS COM SUCESSO ===
+2026-09-02 16:29:22,254 [INFO] (AgroClima) === INICIALIZANDO AGROCLIMA 2.0 (MODO: PRODUÇÃO) ===
+2026-09-02 16:29:22,255 [INFO] (AgroClima) Fazendas ativas carregadas: 1
+2026-09-02 16:29:22,257 [INFO] (AgroClima) --- Monitorando Propriedade: Fazenda Modelo - PAD-DF (ID: farm-01 | Lat: -15.9862, Lon: -47.4326) ---
+2026-09-02 16:29:22,257 [INFO] (agrimonitor.weather_service) Requisitando dados climáticos de Open-Meteo (Lat: -15.9862, Lon: -47.4326)...
+2026-09-02 16:29:29,003 [INFO] (agrimonitor.weather_service) Previsão meteorológica obtida com sucesso (3 dias processados).
+2026-09-02 16:29:29,004 [INFO] (AgroClima) Resumo do Boletim gerado para Fazenda Modelo - PAD-DF:
+🌾 *BOLETIM AGROCLIMÁTICO DIÁRIO* 🌾
+📍 *Local:* Fazenda Modelo - PAD-DF
+🕒 *Emitido em:* 02/09/2026 às 16:29
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📅 *Previsão para 02/09:*
+  🌡️ Temp: Min 19.7°C | Máx 29.0°C
+  🌧️ Precipitação: 1.9 mm (Prob: 57%)
+  💨 Vento Máx: 23.9 km/h
+
+  ⚠️ *AVISOS AO GERENTE DE CAMPO [ATENÇÃO]:*
+   • 💨 ALERTA DE VENTO: Rajadas de até 23.9 km/h (Limite Atenção: 20.0 km/h). Condição potencialmente desfavorável para pulverização de defensivos agrícolas devido ao risco de deriva.
+
+📅 *Previsão para 03/09:*
+  🌡️ Temp: Min 18.3°C | Máx 31.8°C
+  🌧️ Precipitação: 0.1 mm (Prob: 20%)
+  💨 Vento Máx: 15.0 km/h
+  ✅ *Condições operacionais favoráveis.*
+
+📅 *Previsão para 04/09:*
+  🌡️ Temp: Min 20.0°C | Máx 32.5°C
+  🌧️ Precipitação: 0.8 mm (Prob: 61%)
+  💨 Vento Máx: 15.8 km/h
+  ✅ *Condições operacionais favoráveis.*
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🤖 _RPA AgroClima - Sistema Automatizado de Decisão de Campo_
+2026-09-02 16:29:29,006 [INFO] (AgroClima) Alertas já foram notificados anteriormente para Fazenda Modelo - PAD-DF. Disparo ignorado para evitar spam.
+2026-09-02 16:29:29,006 [INFO] (AgroClima) === AGROCLIMA 2.0 FINALIZADO EM 6.75s: 1/1 PROPRIEDADES PROCESSADAS COM SUCESSO ===
+2026-09-02 16:29:43,077 [INFO] (AgroClima) === INICIALIZANDO AGROCLIMA 2.0 (MODO: PRODUÇÃO) ===
+2026-09-02 16:29:43,079 [INFO] (AgroClima) Fazendas ativas carregadas: 1
+2026-09-02 16:29:43,082 [INFO] (AgroClima) --- Monitorando Propriedade: Fazenda Modelo - PAD-DF (ID: farm-01 | Lat: -15.9862, Lon: -47.4326) ---
+2026-09-02 16:29:43,083 [INFO] (agrimonitor.weather_service) Requisitando dados climáticos de Open-Meteo (Lat: -15.9862, Lon: -47.4326)...
+2026-09-02 16:29:44,103 [INFO] (agrimonitor.weather_service) Previsão meteorológica obtida com sucesso (3 dias processados).
+2026-09-02 16:29:44,104 [INFO] (AgroClima) Resumo do Boletim gerado para Fazenda Modelo - PAD-DF:
+🌾 *BOLETIM AGROCLIMÁTICO DIÁRIO* 🌾
+📍 *Local:* Fazenda Modelo - PAD-DF
+🕒 *Emitido em:* 02/09/2026 às 16:29
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📅 *Previsão para 02/09:*
+  🌡️ Temp: Min 19.7°C | Máx 29.0°C
+  🌧️ Precipitação: 1.9 mm (Prob: 57%)
+  💨 Vento Máx: 23.9 km/h
+
+  ⚠️ *AVISOS AO GERENTE DE CAMPO [ATENÇÃO]:*
+   • 💨 ALERTA DE VENTO: Rajadas de até 23.9 km/h (Limite Atenção: 20.0 km/h). Condição potencialmente desfavorável para pulverização de defensivos agrícolas devido ao risco de deriva.
+
+📅 *Previsão para 03/09:*
+  🌡️ Temp: Min 18.3°C | Máx 31.8°C
+  🌧️ Precipitação: 0.1 mm (Prob: 20%)
+  💨 Vento Máx: 15.0 km/h
+  ✅ *Condições operacionais favoráveis.*
+
+📅 *Previsão para 04/09:*
+  🌡️ Temp: Min 20.0°C | Máx 32.5°C
+  🌧️ Precipitação: 0.8 mm (Prob: 61%)
+  💨 Vento Máx: 15.8 km/h
+  ✅ *Condições operacionais favoráveis.*
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🤖 _RPA AgroClima - Sistema Automatizado de Decisão de Campo_
+2026-09-02 16:29:44,107 [INFO] (AgroClima) Alertas já foram notificados anteriormente para Fazenda Modelo - PAD-DF. Disparo ignorado para evitar spam.
+2026-09-02 16:29:44,107 [INFO] (AgroClima) === AGROCLIMA 2.0 FINALIZADO EM 1.03s: 1/1 PROPRIEDADES PROCESSADAS COM SUCESSO ===
+2026-09-02 16:32:34,467 [INFO] (AgroClima) === INICIALIZANDO AGROCLIMA 2.0 (MODO: PRODUÇÃO) ===
+2026-09-02 16:32:34,468 [INFO] (AgroClima) Fazendas ativas carregadas: 1
+2026-09-02 16:32:34,469 [INFO] (AgroClima) --- Monitorando Propriedade: Fazenda Modelo - PAD-DF (ID: farm-01 | Lat: -15.9862, Lon: -47.4326) ---
+2026-09-02 16:32:34,470 [INFO] (agrimonitor.weather_service) Requisitando dados climáticos de Open-Meteo (Lat: -15.9862, Lon: -47.4326)...
+2026-09-02 16:32:41,902 [ERROR] (agrimonitor.weather_service) Erro HTTP ao consultar Open-Meteo: 503 - {"error":true,"reason":"The service is overloaded"}
+2026-09-02 16:32:41,903 [ERROR] (AgroClima) Falha meteorológica para fazenda Fazenda Modelo - PAD-DF: Erro HTTP ao consultar Open-Meteo: 503 - {"error":true,"reason":"The service is overloaded"}
+2026-09-02 16:32:41,904 [INFO] (AgroClima) === AGROCLIMA 2.0 FINALIZADO EM 7.44s: 0/1 PROPRIEDADES PROCESSADAS COM SUCESSO ===
+2026-09-02 16:33:52,556 [INFO] (AgroClima) === INICIALIZANDO AGROCLIMA 2.0 (MODO: PRODUÇÃO) ===
+2026-09-02 16:33:52,557 [INFO] (AgroClima) Fazendas ativas carregadas: 1
+2026-09-02 16:33:52,558 [INFO] (AgroClima) --- Monitorando Propriedade: Fazenda Modelo - PAD-DF (ID: farm-01 | Lat: -15.9862, Lon: -47.4326) ---
+2026-09-02 16:33:52,558 [INFO] (agrimonitor.weather_service) Requisitando dados climáticos de Open-Meteo (Lat: -15.9862, Lon: -47.4326)...
+2026-09-02 16:34:00,051 [ERROR] (agrimonitor.weather_service) Erro HTTP ao consultar Open-Meteo: 503 - {"error":true,"reason":"The service is overloaded"}
+2026-09-02 16:34:00,051 [ERROR] (AgroClima) Falha meteorológica para fazenda Fazenda Modelo - PAD-DF: Erro HTTP ao consultar Open-Meteo: 503 - {"error":true,"reason":"The service is overloaded"}
+2026-09-02 16:34:00,052 [INFO] (AgroClima) === AGROCLIMA 2.0 FINALIZADO EM 7.50s: 0/1 PROPRIEDADES PROCESSADAS COM SUCESSO ===
+2026-09-02 16:34:33,183 [INFO] (AgroClima) === INICIALIZANDO AGROCLIMA 2.0 (MODO: PRODUÇÃO) ===
+2026-09-02 16:34:33,184 [INFO] (AgroClima) Fazendas ativas carregadas: 1
+2026-09-02 16:34:33,186 [INFO] (AgroClima) --- Monitorando Propriedade: Fazenda Modelo - PAD-DF (ID: farm-01 | Lat: -15.9862, Lon: -47.4326) ---
+2026-09-02 16:34:33,186 [INFO] (agrimonitor.weather_service) Requisitando dados climáticos de Open-Meteo (Lat: -15.9862, Lon: -47.4326)...
+2026-09-02 16:34:34,194 [INFO] (agrimonitor.weather_service) Previsão meteorológica obtida com sucesso (3 dias processados).
+2026-09-02 16:34:34,198 [INFO] (AgroClima) Resumo do Boletim gerado para Fazenda Modelo - PAD-DF:
+🌾 *BOLETIM AGROCLIMÁTICO DIÁRIO* 🌾
+📍 *Local:* Fazenda Modelo - PAD-DF
+🕒 *Emitido em:* 02/09/2026 às 16:34
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📅 *Previsão para 02/09:*
+  🌡️ Temp: Min 19.7°C | Máx 29.0°C
+  🌧️ Precipitação: 1.9 mm (Prob: 57%)
+  💨 Vento Máx: 23.9 km/h
+
+  ⚠️ *AVISOS AO GERENTE DE CAMPO [ATENÇÃO]:*
+   • 💨 ALERTA DE VENTO: Rajadas de até 23.9 km/h (Limite Atenção: 20.0 km/h). Condição potencialmente desfavorável para pulverização de defensivos agrícolas devido ao risco de deriva.
+
+📅 *Previsão para 03/09:*
+  🌡️ Temp: Min 18.3°C | Máx 31.8°C
+  🌧️ Precipitação: 0.1 mm (Prob: 20%)
+  💨 Vento Máx: 15.0 km/h
+  ✅ *Condições operacionais favoráveis.*
+
+📅 *Previsão para 04/09:*
+  🌡️ Temp: Min 20.0°C | Máx 32.5°C
+  🌧️ Precipitação: 0.8 mm (Prob: 61%)
+  💨 Vento Máx: 15.8 km/h
+  ✅ *Condições operacionais favoráveis.*
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🤖 _RPA AgroClima - Sistema Automatizado de Decisão de Campo_
+2026-09-02 16:34:34,199 [INFO] (agrimonitor.notifier) [E-mail] Notificações desabilitadas nas configurações.
+2026-09-02 16:34:34,199 [INFO] (agrimonitor.notifier) [WhatsApp] Notificações desabilitadas nas configurações.
+2026-09-02 16:34:34,964 [ERROR] (agrimonitor.notifier) [Telegram] Falha ao enviar mensagem (status 404): Not Found
+2026-09-02 16:34:34,968 [INFO] (AgroClima) Resultado das notificações para Fazenda Modelo - PAD-DF: {'EmailNotifier': False, 'WhatsAppNotifier': False, 'TelegramNotifier': False}
+2026-09-02 16:34:34,975 [INFO] (AgroClima) === AGROCLIMA 2.0 FINALIZADO EM 1.79s: 1/1 PROPRIEDADES PROCESSADAS COM SUCESSO ===
+2026-09-02 16:35:58,456 [INFO] (AgroClima) === INICIALIZANDO AGROCLIMA 2.0 (MODO: PRODUÇÃO) ===
+2026-09-02 16:35:58,457 [INFO] (AgroClima) Fazendas ativas carregadas: 1
+2026-09-02 16:35:58,458 [INFO] (AgroClima) --- Monitorando Propriedade: Fazenda Modelo - PAD-DF (ID: farm-01 | Lat: -15.9862, Lon: -47.4326) ---
+2026-09-02 16:35:58,458 [INFO] (agrimonitor.weather_service) Requisitando dados climáticos de Open-Meteo (Lat: -15.9862, Lon: -47.4326)...
+2026-09-02 16:35:59,452 [INFO] (agrimonitor.weather_service) Previsão meteorológica obtida com sucesso (3 dias processados).
+2026-09-02 16:35:59,452 [INFO] (AgroClima) Resumo do Boletim gerado para Fazenda Modelo - PAD-DF:
+🌾 *BOLETIM AGROCLIMÁTICO DIÁRIO* 🌾
+📍 *Local:* Fazenda Modelo - PAD-DF
+🕒 *Emitido em:* 02/09/2026 às 16:35
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📅 *Previsão para 02/09:*
+  🌡️ Temp: Min 19.7°C | Máx 29.0°C
+  🌧️ Precipitação: 1.9 mm (Prob: 57%)
+  💨 Vento Máx: 23.9 km/h
+
+  ⚠️ *AVISOS AO GERENTE DE CAMPO [ATENÇÃO]:*
+   • 💨 ALERTA DE VENTO: Rajadas de até 23.9 km/h (Limite Atenção: 20.0 km/h). Condição potencialmente desfavorável para pulverização de defensivos agrícolas devido ao risco de deriva.
+
+📅 *Previsão para 03/09:*
+  🌡️ Temp: Min 18.3°C | Máx 31.8°C
+  🌧️ Precipitação: 0.1 mm (Prob: 20%)
+  💨 Vento Máx: 15.0 km/h
+  ✅ *Condições operacionais favoráveis.*
+
+📅 *Previsão para 04/09:*
+  🌡️ Temp: Min 20.0°C | Máx 32.5°C
+  🌧️ Precipitação: 0.8 mm (Prob: 61%)
+  💨 Vento Máx: 15.8 km/h
+  ✅ *Condições operacionais favoráveis.*
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🤖 _RPA AgroClima - Sistema Automatizado de Decisão de Campo_
+2026-09-02 16:35:59,454 [INFO] (AgroClima) Alertas já foram notificados anteriormente para Fazenda Modelo - PAD-DF. Disparo ignorado para evitar spam.
+2026-09-02 16:35:59,454 [INFO] (AgroClima) === AGROCLIMA 2.0 FINALIZADO EM 1.00s: 1/1 PROPRIEDADES PROCESSADAS COM SUCESSO ===
+2026-09-02 16:36:15,383 [INFO] (AgroClima) === INICIALIZANDO AGROCLIMA 2.0 (MODO: PRODUÇÃO) ===
+2026-09-02 16:36:15,383 [INFO] (AgroClima) Fazendas ativas carregadas: 1
+2026-09-02 16:36:15,385 [INFO] (AgroClima) --- Monitorando Propriedade: Fazenda Modelo - PAD-DF (ID: farm-01 | Lat: -15.9862, Lon: -47.4326) ---
+2026-09-02 16:36:15,385 [INFO] (agrimonitor.weather_service) Requisitando dados climáticos de Open-Meteo (Lat: -15.9862, Lon: -47.4326)...
+2026-09-02 16:36:23,872 [INFO] (agrimonitor.weather_service) Previsão meteorológica obtida com sucesso (3 dias processados).
+2026-09-02 16:36:23,873 [INFO] (AgroClima) Resumo do Boletim gerado para Fazenda Modelo - PAD-DF:
+🌾 *BOLETIM AGROCLIMÁTICO DIÁRIO* 🌾
+📍 *Local:* Fazenda Modelo - PAD-DF
+🕒 *Emitido em:* 02/09/2026 às 16:36
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📅 *Previsão para 02/09:*
+  🌡️ Temp: Min 19.7°C | Máx 29.0°C
+  🌧️ Precipitação: 1.9 mm (Prob: 57%)
+  💨 Vento Máx: 23.9 km/h
+
+  ⚠️ *AVISOS AO GERENTE DE CAMPO [ATENÇÃO]:*
+   • 💨 ALERTA DE VENTO: Rajadas de até 23.9 km/h (Limite Atenção: 20.0 km/h). Condição potencialmente desfavorável para pulverização de defensivos agrícolas devido ao risco de deriva.
+
+📅 *Previsão para 03/09:*
+  🌡️ Temp: Min 18.3°C | Máx 31.8°C
+  🌧️ Precipitação: 0.1 mm (Prob: 20%)
+  💨 Vento Máx: 15.0 km/h
+  ✅ *Condições operacionais favoráveis.*
+
+📅 *Previsão para 04/09:*
+  🌡️ Temp: Min 20.0°C | Máx 32.5°C
+  🌧️ Precipitação: 0.8 mm (Prob: 61%)
+  💨 Vento Máx: 15.8 km/h
+  ✅ *Condições operacionais favoráveis.*
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🤖 _RPA AgroClima - Sistema Automatizado de Decisão de Campo_
+2026-09-02 16:36:23,875 [INFO] (agrimonitor.notifier) [E-mail] Notificações desabilitadas nas configurações.
+2026-09-02 16:36:23,875 [INFO] (agrimonitor.notifier) [WhatsApp] Notificações desabilitadas nas configurações.
+2026-09-02 16:36:24,533 [ERROR] (agrimonitor.notifier) [Telegram] Falha ao enviar mensagem (status 404): Not Found
+2026-09-02 16:36:24,538 [INFO] (AgroClima) Resultado das notificações para Fazenda Modelo - PAD-DF: {'EmailNotifier': False, 'WhatsAppNotifier': False, 'TelegramNotifier': False}
+2026-09-02 16:36:24,551 [INFO] (AgroClima) === AGROCLIMA 2.0 FINALIZADO EM 9.17s: 1/1 PROPRIEDADES PROCESSADAS COM SUCESSO ===
+2026-09-02 16:37:59,966 [INFO] (AgroClima) === INICIALIZANDO AGROCLIMA 2.0 (MODO: PRODUÇÃO) ===
+2026-09-02 16:37:59,966 [INFO] (AgroClima) Fazendas ativas carregadas: 1
+2026-09-02 16:37:59,969 [INFO] (AgroClima) --- Monitorando Propriedade: Fazenda Modelo - PAD-DF (ID: farm-01 | Lat: -15.9862, Lon: -47.4326) ---
+2026-09-02 16:37:59,970 [INFO] (agrimonitor.weather_service) Requisitando dados climáticos de Open-Meteo (Lat: -15.9862, Lon: -47.4326)...
+2026-09-02 16:38:05,332 [INFO] (agrimonitor.weather_service) Previsão meteorológica obtida com sucesso (3 dias processados).
+2026-09-02 16:38:05,336 [INFO] (AgroClima) Resumo do Boletim gerado para Fazenda Modelo - PAD-DF:
+🌾 *BOLETIM AGROCLIMÁTICO DIÁRIO* 🌾
+📍 *Local:* Fazenda Modelo - PAD-DF
+🕒 *Emitido em:* 02/09/2026 às 16:38
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📅 *Previsão para 02/09:*
+  🌡️ Temp: Min 19.7°C | Máx 29.0°C
+  🌧️ Precipitação: 1.9 mm (Prob: 57%)
+  💨 Vento Máx: 23.9 km/h
+
+  ⚠️ *AVISOS AO GERENTE DE CAMPO [ATENÇÃO]:*
+   • 💨 ALERTA DE VENTO: Rajadas de até 23.9 km/h (Limite Atenção: 20.0 km/h). Condição potencialmente desfavorável para pulverização de defensivos agrícolas devido ao risco de deriva.
+
+📅 *Previsão para 03/09:*
+  🌡️ Temp: Min 18.3°C | Máx 31.8°C
+  🌧️ Precipitação: 0.1 mm (Prob: 20%)
+  💨 Vento Máx: 15.0 km/h
+  ✅ *Condições operacionais favoráveis.*
+
+📅 *Previsão para 04/09:*
+  🌡️ Temp: Min 20.0°C | Máx 32.5°C
+  🌧️ Precipitação: 0.8 mm (Prob: 61%)
+  💨 Vento Máx: 15.8 km/h
+  ✅ *Condições operacionais favoráveis.*
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🤖 _RPA AgroClima - Sistema Automatizado de Decisão de Campo_
+2026-09-02 16:38:05,344 [INFO] (agrimonitor.notifier) [E-mail] Notificações desabilitadas nas configurações.
+2026-09-02 16:38:05,346 [INFO] (agrimonitor.notifier) [WhatsApp] Notificações desabilitadas nas configurações.
+2026-09-02 16:38:06,392 [INFO] (agrimonitor.notifier) [Telegram] Mensagem enviada com sucesso para o chat -1004306082452!
+2026-09-02 16:38:06,399 [INFO] (AgroClima) Resultado das notificações para Fazenda Modelo - PAD-DF: {'EmailNotifier': False, 'WhatsAppNotifier': False, 'TelegramNotifier': True}
+2026-09-02 16:38:06,412 [INFO] (AgroClima) === AGROCLIMA 2.0 FINALIZADO EM 6.45s: 1/1 PROPRIEDADES PROCESSADAS COM SUCESSO ===
+2026-09-02 16:44:36,216 [INFO] (agrimonitor.weather_service) Requisitando dados climáticos de Open-Meteo (Lat: -15.9862, Lon: -47.4326)...
+2026-09-02 16:44:41,931 [INFO] (agrimonitor.weather_service) Previsão meteorológica obtida com sucesso (3 dias processados).
+2026-09-02 16:45:45,932 [INFO] (agrimonitor.weather_service) Requisitando dados climáticos de Open-Meteo (Lat: -15.9862, Lon: -47.4326)...
+2026-09-02 16:45:50,441 [INFO] (agrimonitor.weather_service) Previsão meteorológica obtida com sucesso (3 dias processados).
+2026-09-02 16:45:59,152 [INFO] (agrimonitor.weather_service) Requisitando dados climáticos de Open-Meteo (Lat: -15.9862, Lon: -47.4326)...
+2026-09-02 16:45:59,333 [INFO] (agrimonitor.weather_service) Previsão meteorológica obtida com sucesso (3 dias processados).
+2026-09-02 16:47:48,768 [INFO] (agrimonitor.weather_service) Requisitando dados climáticos de Open-Meteo (Lat: -15.9862, Lon: -47.4326)...
+2026-09-02 16:47:49,870 [INFO] (agrimonitor.weather_service) Previsão meteorológica obtida com sucesso (3 dias processados).
+2026-09-02 16:54:54,803 [INFO] (agrimonitor.weather_service) Requisitando dados climáticos de Open-Meteo (Lat: -15.9862, Lon: -47.4326)...
+2026-09-02 16:54:56,708 [INFO] (agrimonitor.weather_service) Previsão meteorológica obtida com sucesso (3 dias processados).
+2026-09-02 16:58:56,625 [INFO] (agrimonitor.weather_service) Requisitando dados climáticos de Open-Meteo (Lat: -15.9862, Lon: -47.4326)...
+2026-09-02 16:58:58,329 [INFO] (agrimonitor.weather_service) Previsão meteorológica obtida com sucesso (3 dias processados).
+2026-09-02 17:23:16,194 [INFO] (agrimonitor.weather_service) Requisitando dados climáticos de Open-Meteo (Lat: -15.9862, Lon: -47.4326)...
+2026-09-02 17:23:18,281 [INFO] (agrimonitor.weather_service) Previsão meteorológica obtida com sucesso (3 dias processados).
+2026-09-02 17:23:22,746 [INFO] (agrimonitor.weather_service) Requisitando dados climáticos de Open-Meteo (Lat: -15.9862, Lon: -47.4326)...
+2026-09-02 17:23:22,968 [INFO] (agrimonitor.weather_service) Previsão meteorológica obtida com sucesso (3 dias processados).
+2026-09-02 17:25:15,892 [INFO] (agrimonitor.weather_service) Requisitando dados climáticos de Open-Meteo (Lat: -15.9862, Lon: -47.4326)...
+2026-09-02 17:25:17,229 [INFO] (agrimonitor.weather_service) Previsão meteorológica obtida com sucesso (3 dias processados).
+2026-09-02 17:25:43,509 [INFO] (agrimonitor.weather_service) Requisitando dados climáticos de Open-Meteo (Lat: -15.9862, Lon: -47.4326)...
+2026-09-02 17:25:44,494 [INFO] (agrimonitor.weather_service) Previsão meteorológica obtida com sucesso (3 dias processados).
+2026-09-02 17:25:48,074 [INFO] (agrimonitor.weather_service) Requisitando dados climáticos de Open-Meteo (Lat: -15.9862, Lon: -47.4326)...
+2026-09-02 17:25:48,296 [INFO] (agrimonitor.weather_service) Previsão meteorológica obtida com sucesso (3 dias processados).
+2026-09-02 17:31:21,859 [INFO] (agrimonitor.weather_service) Requisitando dados climáticos de Open-Meteo (Lat: -15.9862, Lon: -47.4326)...
+2026-09-02 17:31:23,167 [INFO] (agrimonitor.weather_service) Previsão meteorológica obtida com sucesso (3 dias processados).
+2026-09-02 17:31:38,174 [INFO] (agrimonitor.weather_service) Requisitando dados climáticos de Open-Meteo (Lat: -15.9862, Lon: -47.4326)...
+2026-09-02 17:31:39,627 [INFO] (agrimonitor.weather_service) Previsão meteorológica obtida com sucesso (3 dias processados).
+2026-09-02 17:32:25,313 [INFO] (agrimonitor.weather_service) Requisitando dados climáticos de Open-Meteo (Lat: -15.9862, Lon: -47.4326)...
+2026-09-02 17:32:26,310 [INFO] (agrimonitor.weather_service) Previsão meteorológica obtida com sucesso (3 dias processados).
+2026-09-02 17:33:26,258 [INFO] (agrimonitor.weather_service) Requisitando dados climáticos de Open-Meteo (Lat: -15.9862, Lon: -47.4326)...
+2026-09-02 17:33:26,495 [INFO] (agrimonitor.weather_service) Previsão meteorológica obtida com sucesso (3 dias processados).
+2026-09-02 17:34:34,588 [INFO] (agrimonitor.weather_service) Requisitando dados climáticos de Open-Meteo (Lat: -15.9862, Lon: -47.4326)...
+2026-09-02 17:34:34,853 [INFO] (agrimonitor.weather_service) Previsão meteorológica obtida com sucesso (3 dias processados).
+2026-09-02 17:34:36,837 [INFO] (agrimonitor.weather_service) Requisitando dados climáticos de Open-Meteo (Lat: -15.9862, Lon: -47.4326)...
+2026-09-02 17:34:37,148 [INFO] (agrimonitor.weather_service) Previsão meteorológica obtida com sucesso (3 dias processados).
+2026-09-02 17:36:20,991 [INFO] (agrimonitor.weather_service) Requisitando dados climáticos de Open-Meteo (Lat: -15.9862, Lon: -47.4326)...
+2026-09-02 17:36:22,449 [INFO] (agrimonitor.weather_service) Previsão meteorológica obtida com sucesso (3 dias processados).
+2026-09-02 17:39:18,313 [INFO] (agrimonitor.weather_service) Requisitando dados climáticos de Open-Meteo (Lat: -15.9862, Lon: -47.4326)...
+2026-09-02 17:39:20,812 [INFO] (agrimonitor.weather_service) Previsão meteorológica obtida com sucesso (3 dias processados).
+2026-09-02 17:39:34,881 [INFO] (agrimonitor.weather_service) Requisitando dados climáticos de Open-Meteo (Lat: -15.9862, Lon: -47.4326)...
+2026-09-02 17:39:35,125 [INFO] (agrimonitor.weather_service) Previsão meteorológica obtida com sucesso (3 dias processados).
+2026-09-02 17:53:51,789 [INFO] (agrimonitor.weather_service) Requisitando dados climáticos de Open-Meteo (Lat: -15.9862, Lon: -47.4326)...
+2026-09-02 17:53:53,651 [INFO] (agrimonitor.weather_service) Previsão meteorológica obtida com sucesso (3 dias processados).

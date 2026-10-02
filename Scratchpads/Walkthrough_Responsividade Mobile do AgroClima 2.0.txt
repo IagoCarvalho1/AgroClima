@@ -1,0 +1,22 @@
+Walkthrough: Responsividade Mobile do AgroClima 2.0
+A interface do AgroClima 2.0 foi totalmente otimizada para aparelhos móveis (smartphones e tablets), garantindo alta usabilidade no campo, sem sobreposição de elementos ou rolagem horizontal indesejada.
+
+1. Principais Melhorias Implementadas
+A. Navbar Superior & Menu Drawer Deslizante
+Topbar Fixa no Mobile: Exibição da logo hexagonal, título da plataforma e botão hambúrguer verde-esmeralda animado.
+Menu Lateral em Gaveta (Drawer):
+A barra lateral desliza suavemente sobre a tela com efeito de vidro escuro (glassmorphism).
+Inclui fundo escurecido translúcido (backdrop blur).
+Fechamento automático ao tocar no fundo ou selecionar qualquer item de menu (ex: Properties, Dashboard).
+B. Card Operacional & Faixa de Condições Meteorológicas
+Layout Empilhado: O clima instantâneo e o velocímetro de vento se adaptam à largura da tela.
+Grade 4x1 Touch-Friendly: Os botões Radiação, Cobertura, Chuva e Umidade foram organizados em grade de 4 colunas acessíveis ao toque, com fonte legível e ícones expressivos.
+Velocímetro Analógico/Digital e Cápsula de Deriva: Redimensionamento proporcional do SVG e ajuste das tags de risco (Spray Drift Risk).
+C. Cards Operacionais, Gráficos e Satélite
+Indicadores do Dia: Adaptam-se automaticamente em coluna única no smartphone, facilitando a rolagem vertical.
+Gráficos Chart.js: Altura calibrada para visualização nítida em telas compactas (temperatura e chuva).
+Mapa GIS Sentinel-2 (NDVI): Ajuste fluido com os dados do talhão e vigor vegetal sobrepostos de forma legível.
+Boletim dos Próximos 3 Dias: Cards verticais com estatísticas de chuva, temperatura e alertas.
+2. Validação e Testes
+Suíte de Testes Automatizados: Todos os 31 testes automatizados em pytest foram validados e continuam passando com 100% de sucesso.
+Validação no Navegador: Testes executados simulando formatos de smartphones modernos (iPhone/Android) com verificação do drawer, cliques nos botões de clima e rolagem completa sem quebra de layout.

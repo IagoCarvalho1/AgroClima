@@ -1,97 +1,172 @@
-"""Módulo de Notificação e Disparo de Alertas."""
+"""Módulo de Notificação e Disparo de Alertas Multi-Canal (E-mail, WhatsApp e Telegram).
+
+💡 O QUE É ESTE ARQUIVO? (EXPLICAÇÃO PARA LEIGOS)
+Pense neste arquivo como a 'Central Telefônica e Carteiro' do AgroClima.
+- Depois que o satélite entregou a previsão e o analisador calculou os riscos de geada ou chuva,
+  alguém precisa levar essa mensagem até a mão do fazendeiro.
+- Este arquivo sabe falar a língua de 3 canais de comunicação diferentes:
+  1. E-mail: Conecta no servidor SMTP seguro com criptografia TLS.
+  2. WhatsApp: Conecta na API oficial corporativa da Twilio para enviar mensagens no celular.
+  3. Telegram: Conversa diretamente com o bot oficial do Telegram via API HTTP.
+
+🛡️ PRINCÍPIO DE ISOLAMENTO DE FALHAS (RESILIÊNCIA):
+Se a operadora do WhatsApp estiver fora do ar ou o Telegram der erro, o sistema NÃO trava!
+Ele registra o problema em log e continua a entrega pelos outros canais que estiverem funcionando.
+
+🧪 SUPORTE A DRY-RUN (MODO SEGURO):
+Durante testes locais ou de desenvolvimento, o sistema finge que enviou a mensagem e apenas
+anota no log. Isso evita que você gaste créditos em dólares da Twilio à toa enquanto desenvolve!
+"""
 
 from __future__ import annotations
 
 import logging
 import smtplib
+from abc import ABC, abstractmethod
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
+from typing import Sequence
 
 import requests
 
-# pyrefly: ignore [missing-import]
-from .config import CONFIG
-# pyrefly: ignore [missing-import]
+from .config import CONFIG, AppConfig
 from .models import WeatherReport
 
 logger = logging.getLogger(__name__)
 
 
-class Notifier:
-    @staticmethod
-    def send_email(subject: str, text_content: str, report: WeatherReport) -> bool:
-        """Dispara e-mail via SMTP com tratamento completo."""
-        if not CONFIG.email_enabled:
-            logger.info("Disparo de e-mail desabilitado nas configurações.")
+class NotificationError(Exception):
+    """Exceção base para erros ocorridos durante o envio de notificações."""
+    pass
+
+
+# ==============================================================================
+# 1. CLASSE BASE DOS CANAIS (O CONTRATO UNIVERSAL)
+# ==============================================================================
+class BaseNotifier(ABC):
+    """Interface padrão: qualquer canal novo (ex: SMS, Discord, Slack)
+    só precisa herdar desta classe e implementar a função 'send'."""
+
+    @abstractmethod
+    def send(self, message: str, subject: str = "", report: WeatherReport | None = None) -> bool:
+        pass
+
+
+# ==============================================================================
+# 2. CANAL 1: E-MAIL CORPORATIVO (SMTP COM TLS)
+# ==============================================================================
+class EmailNotifier(BaseNotifier):
+    """Envia o boletim meteorológico formatado diretamente na caixa de entrada do produtor."""
+
+    def __init__(self, config: AppConfig = CONFIG) -> None:
+        self.config = config
+
+    def send(self, message: str, subject: str = "", report: WeatherReport | None = None) -> bool:
+        cfg = self.config.email
+        # Se estiver desligado no .env, encerra sem dar erro
+        if not cfg.enabled:
+            logger.info("[E-mail] Notificações por e-mail desabilitadas no arquivo de configuração.")
             return False
 
-        if not (CONFIG.smtp_user and CONFIG.smtp_password and CONFIG.email_recipients):
-            logger.warning("Credenciais de e-mail ou destinatários incompletos. E-mail não enviado.")
-            return False
-
-        msg = MIMEMultipart("alternative")
-        msg["Subject"] = subject
-        msg["From"] = CONFIG.smtp_user
-        msg["To"] = ", ".join(CONFIG.email_recipients)
-
-        # Montagem do corpo
-        msg.attach(MIMEText(text_content, "plain", "utf-8"))
-
-        try:
-            logger.info("Conectando ao servidor SMTP %s:%s...", CONFIG.smtp_server, CONFIG.smtp_port)
-            with smtplib.SMTP(CONFIG.smtp_server, CONFIG.smtp_port, timeout=20) as server:
-                server.ehlo()
-                server.starttls()
-                server.ehlo()
-                server.login(CONFIG.smtp_user, CONFIG.smtp_password)
-                server.sendmail(CONFIG.smtp_user, CONFIG.email_recipients, msg.as_string())
-            logger.info("E-mail enviado com sucesso para %s.", CONFIG.email_recipients)
+        # Modo de simulação: apenas anota no log sem gastar conexão de rede
+        if self.config.system.dry_run:
+            logger.info("[DRY-RUN] [E-mail] Mensagem simulada com sucesso para: %s | Assunto: %s", cfg.recipients, subject)
             return True
-        except Exception as e:
-            logger.error("Erro durante o envio de e-mail: %s", e, exc_info=True)
+
+        # Validação preventiva de credenciais
+        if not (cfg.smtp_user and cfg.smtp_password and cfg.recipients):
+            logger.warning("[E-mail] E-mail remetente ou destinatários vazios. Envio cancelado.")
             return False
 
-    @staticmethod
-    def send_whatsapp(message: str) -> bool:
-        """Dispara mensagem via API do Twilio WhatsApp."""
-        if not CONFIG.whatsapp_enabled:
-            logger.info("Disparo de WhatsApp desabilitado nas configurações.")
+        # Montagem da carta digital (padrão MIME Multipart com suporte a caracteres acentuados utf-8)
+        msg = MIMEMultipart("alternative")
+        msg["Subject"] = subject or "Boletim AgroClima"
+        msg["From"] = cfg.smtp_user
+        msg["To"] = ", ".join(cfg.recipients)
+        msg.attach(MIMEText(message, "plain", "utf-8"))
+
+        try:
+            logger.info("[E-mail] Conectando ao servidor SMTP %s:%s...", cfg.smtp_server, cfg.smtp_port)
+            with smtplib.SMTP(cfg.smtp_server, cfg.smtp_port, timeout=20) as server:
+                server.ehlo()
+                server.starttls()   # Liga a criptografia TLS para que ninguém intercepte a mensagem
+                server.ehlo()
+                server.login(cfg.smtp_user, cfg.smtp_password)
+                server.sendmail(cfg.smtp_user, cfg.recipients, msg.as_string())
+            logger.info("[E-mail] E-mail entregue com sucesso para %s.", cfg.recipients)
+            return True
+        except Exception as exc:
+            logger.error("[E-mail] Falha no disparo via SMTP: %s", exc, exc_info=True)
             return False
 
-        if not (CONFIG.twilio_sid and CONFIG.twilio_token and CONFIG.whatsapp_recipient):
-            logger.warning("Credenciais Twilio incompletas. WhatsApp não enviado.")
+
+# ==============================================================================
+# 3. CANAL 2: WHATSAPP (TWILIO BUSINESS API)
+# ==============================================================================
+class WhatsAppNotifier(BaseNotifier):
+    """Envia os alertas matinais no WhatsApp do fazendeiro."""
+
+    def __init__(self, config: AppConfig = CONFIG) -> None:
+        self.config = config
+
+    def send(self, message: str, subject: str = "", report: WeatherReport | None = None) -> bool:
+        cfg = self.config.whatsapp
+        if not cfg.enabled:
+            logger.info("[WhatsApp] Notificações por WhatsApp desabilitadas nas configurações.")
+            return False
+
+        if self.config.system.dry_run:
+            logger.info("[DRY-RUN] [WhatsApp] Alerta simulado com sucesso para o número %s.", cfg.recipient)
+            return True
+
+        if not (cfg.twilio_sid and cfg.twilio_token and cfg.recipient):
+            logger.warning("[WhatsApp] Credenciais da Twilio incompletas. Envio ignorado.")
             return False
 
         try:
-            # pyrefly: ignore [missing-import]
             from twilio.rest import Client
 
-            client = Client(CONFIG.twilio_sid, CONFIG.twilio_token)
+            client = Client(cfg.twilio_sid, cfg.twilio_token)
+            # A API da Twilio exige o prefixo 'whatsapp:' no número de telefone
             sent_msg = client.messages.create(
                 body=message,
-                from_=f"whatsapp:{CONFIG.twilio_from}",
-                to=f"whatsapp:{CONFIG.whatsapp_recipient}",
+                from_=f"whatsapp:{cfg.twilio_from}",
+                to=f"whatsapp:{cfg.recipient}",
             )
-            logger.info("WhatsApp enviado com sucesso! SID: %s", sent_msg.sid)
+            logger.info("[WhatsApp] Mensagem entregue com sucesso! Código SID: %s", sent_msg.sid)
             return True
-        except Exception as e:
-            logger.error("Erro no envio do WhatsApp via Twilio: %s", e, exc_info=True)
+        except Exception as exc:
+            logger.error("[WhatsApp] Falha no envio pelo WhatsApp Twilio: %s", exc, exc_info=True)
             return False
 
-    @staticmethod
-    def send_telegram(message: str, parse_mode: str = "Markdown") -> bool:
-        """Dispara mensagem para um usuário ou grupo do Telegram via Bot API."""
-        if not CONFIG.telegram_enabled:
-            logger.info("Disparo de Telegram desabilitado nas configurações.")
+
+# ==============================================================================
+# 4. CANAL 3: TELEGRAM BOT (HTTP API)
+# ==============================================================================
+class TelegramNotifier(BaseNotifier):
+    """Envia o boletim para um grupo ou canal privado no Telegram usando um Bot oficial."""
+
+    def __init__(self, config: AppConfig = CONFIG) -> None:
+        self.config = config
+
+    def send(self, message: str, subject: str = "", report: WeatherReport | None = None, parse_mode: str = "Markdown") -> bool:
+        cfg = self.config.telegram
+        if not cfg.enabled:
+            logger.info("[Telegram] Notificações do Telegram desabilitadas nas configurações.")
             return False
 
-        if not (CONFIG.telegram_bot_token and CONFIG.telegram_chat_id):
-            logger.warning("Token do Bot ou Chat ID do Telegram não configurados. Telegram não enviado.")
+        if self.config.system.dry_run:
+            logger.info("[DRY-RUN] [Telegram] Mensagem simulada com sucesso para o chat %s.", cfg.chat_id)
+            return True
+
+        if not (cfg.bot_token and cfg.chat_id):
+            logger.warning("[Telegram] Token do Bot ou Chat ID não preenchidos. Envio ignorado.")
             return False
 
-        url = f"https://api.telegram.org/bot{CONFIG.telegram_bot_token}/sendMessage"
+        # Endpoint público oficial de envio de mensagens do Telegram
+        url = f"https://api.telegram.org/bot{cfg.bot_token}/sendMessage"
         payload = {
-            "chat_id": CONFIG.telegram_chat_id,
+            "chat_id": cfg.chat_id,
             "text": message,
             "parse_mode": parse_mode,
         }
@@ -100,16 +175,70 @@ class Notifier:
             response = requests.post(url, json=payload, timeout=20)
             data = response.json()
 
+            # O Telegram retorna status 200 e 'ok': True quando o bot entrega o texto
             if response.status_code == 200 and data.get("ok"):
-                logger.info("Telegram enviado com sucesso para chat %s!", CONFIG.telegram_chat_id)
+                logger.info("[Telegram] Mensagem entregue com sucesso para o chat %s!", cfg.chat_id)
                 return True
             else:
                 logger.error(
-                    "Falha ao enviar mensagem no Telegram (status %s): %s",
+                    "[Telegram] Falha ao enviar para o Telegram (status %s): %s",
                     response.status_code,
                     data.get("description", response.text),
                 )
                 return False
-        except Exception as e:
-            logger.error("Erro no envio de mensagem via Telegram: %s", e, exc_info=True)
+        except Exception as exc:
+            logger.error("[Telegram] Erro de rede ao comunicar com o Telegram: %s", exc, exc_info=True)
             return False
+
+
+# ==============================================================================
+# 5. A FACHADA GERENCIAL (Notifier)
+# ==============================================================================
+class Notifier:
+    """Gerente central que dispara mensagens para todos os canais ativos em uma única chamada."""
+
+    def __init__(
+        self,
+        channels: Sequence[BaseNotifier] | None = None,
+        config: AppConfig = CONFIG,
+    ) -> None:
+        self.config = config
+        self.channels: list[BaseNotifier] = (
+            list(channels)
+            if channels is not None
+            else [
+                EmailNotifier(config=config),
+                WhatsAppNotifier(config=config),
+                TelegramNotifier(config=config),
+            ]
+        )
+
+    def dispatch_all(self, message: str, subject: str = "", report: WeatherReport | None = None) -> dict[str, bool]:
+        """Dispara a mesma mensagem para todos os canais ativos de forma independente.
+
+        Retorna o relatório de entrega:
+        exemplo: {'EmailNotifier': True, 'WhatsAppNotifier': True, 'TelegramNotifier': False}
+        """
+        results: dict[str, bool] = {}
+        for channel in self.channels:
+            channel_name = channel.__class__.__name__
+            try:
+                success = channel.send(message=message, subject=subject, report=report)
+                results[channel_name] = success
+            except Exception as exc:
+                logger.error("Falha inesperada no canal %s: %s", channel_name, exc, exc_info=True)
+                results[channel_name] = False
+        return results
+
+    # Atalhos rápidos de conveniência
+    @staticmethod
+    def send_email(subject: str, text_content: str, report: WeatherReport | None = None) -> bool:
+        return EmailNotifier().send(message=text_content, subject=subject, report=report)
+
+    @staticmethod
+    def send_whatsapp(message: str) -> bool:
+        return WhatsAppNotifier().send(message=message)
+
+    @staticmethod
+    def send_telegram(message: str, parse_mode: str = "Markdown") -> bool:
+        return TelegramNotifier().send(message=message, parse_mode=parse_mode)

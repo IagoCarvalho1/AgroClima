@@ -1,0 +1,29 @@
+# ==============================================================================
+# Blueprint de Deploy Automático no Render (render.yaml)
+# ==============================================================================
+# Permite subir o AgroClima no Render com 1 clique criando a API e o PostgreSQL.
+# ==============================================================================
+
+services:
+  - type: web
+    name: agroclima-api
+    runtime: python
+    buildCommand: pip install uv && uv pip install --system -r pyproject.toml
+    startCommand: uvicorn web_api:app --host 0.0.0.0 --port $PORT --workers 2
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: agroclima-db
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DRY_RUN
+        value: "false"
+
+databases:
+  - name: agroclima-db
+    databaseName: agroclima
+    user: agroclima_user
+    plan: free

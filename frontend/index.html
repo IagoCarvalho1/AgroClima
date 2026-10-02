@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <!-- Metadados de codificação e responsividade para dispositivos móveis -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AgroClima 2.0 — Plataforma SaaS de Inteligência Agroclimática</title>
+
+  <!-- Tipografia moderna 'Outfit' via Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Chart.js para renderização de gráficos em elementos <canvas> -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- Estilos da Aplicação (Dark Mode + Glassmorphism com cache-buster v=2.6) -->
+  <link rel="stylesheet" href="/static/style.css?v=2.6">
+</head>
+
+<body>
+
+  <!-- ================================================================= -->
+  <!-- 🌀 SPINNER / OVERLAY DE CARREGAMENTO                              -->
+  <!-- O app.js exibe este elemento enquanto faz chamadas na API Python  -->
+  <!-- ================================================================= -->
+  <div class="loading-overlay" id="loadingOverlay">
+    <div class="spinner"></div>
+    <div style="font-weight: 600; color: #a7f3d0;" id="loadingText">Carregando inteligência agroclimática...</div>
+  </div>
+
+  <!-- ================================================================= -->
+  <!-- 🔐 MODAL DE AUTENTICAÇÃO SAAS (LOGIN / CADASTRO DE PRODUTORES)    -->
+  <!-- Exibido automaticamente se o cliente não possuir token JWT ativo  -->
+  <!-- ================================================================= -->
+  <div class="auth-overlay" id="authOverlay">
+    <div class="auth-bg-backdrop"></div>
+    <div class="auth-card">
+      <!-- Cabeçalho do Card com Logotipo Hexagonal e Título do SaaS -->
+      <div class="auth-header">
+        <div class="auth-logo-wrapper">
+          <img src="/static/imagens/agroclima_hexagon_logo.jpg" alt="AgroClima Logo" class="auth-logo-img">
+        </div>
+        <h2 class="auth-title">AgroClima 2.0</h2>
+        <p class="auth-tagline" id="authSubtitle">Inteligência Meteorológica & Operações de Campo</p>
+      </div>
+
+      <!-- Abas para alternar entre Login e Cadastro -->
+      <div class="auth-tabs">
+        <button class="auth-tab active" id="tabLogin" onclick="switchAuthTab('login')">Entrar</button>
+        <button class="auth-tab" id="tabRegister" onclick="switchAuthTab('register')">Criar Conta</button>
+      </div>
+
+      <!-- Caixa de Mensagem de Erro -->
+      <div class="auth-alert" id="authAlert" style="display: none;"></div>
+
+      <!-- Formulário 1: Login de Produtores Cadastrados -->
+      <form id="loginForm" onsubmit="handleLogin(event)">
+        <div class="form-group">
+          <label><span class="input-icon">👤</span> E-mail do Produtor</label>
+          <input type="email" id="loginEmail" placeholder="exemplo@fazenda.com" required value="demo@agroclima.com" autocomplete="username">
+        </div>
+        <div class="form-group">
+          <label><span class="input-icon">🔒</span> Senha de Acesso</label>
+          <input type="password" id="loginPassword" placeholder="Sua senha secreta" required value="senha123" autocomplete="current-password">
+        </div>
+        <button type="submit" class="btn-primary auth-submit-btn">
+          <span>Acessar Plataforma</span>
+          <span class="btn-arrow">➔</span>
+        </button>
+        <div class="auth-demo-hint">
+          Conta de demonstração: <strong>demo@agroclima.com</strong> &bull; <strong>senha123</strong>
+        </div>
+      </form>
+
+      <!-- Formulário 2: Cadastro de Novos Produtores -->
+      <form id="registerForm" onsubmit="handleRegister(event)" style="display: none;">
+        <div class="form-group">
+          <label>Nome Completo</label>
+          <input type="text" id="regName" placeholder="Ex: João da Silva" required>
+        </div>
+        <div class="form-group">
+          <label>Nome da Fazenda / Propriedade</label>
+          <input type="text" id="regFarm" placeholder="Ex: Fazenda Progresso" required>
+        </div>
+        <div class="form-group">
+          <label>E-mail Corporativo</label>
+          <input type="email" id="regEmail" placeholder="seuemail@agro.com" required>
+        </div>
+        <div class="form-group">
+          <label>Crie uma Senha</label>
+          <input type="password" id="regPassword" placeholder="Mínimo 6 caracteres" required>
+        </div>
+        <div class="form-group">
+          <label>Escolha o seu Plano</label>
+          <select id="regPlan" class="custom-select">
+            <option value="free">Produtor Start (Grátis - 1 Fazenda)</option>
+            <option value="pro" selected>Produtor Pro (R$ 99,90/mês - Até 5 Fazendas + Telegram)</option>
+            <option value="enterprise">Produtor Enterprise (R$ 199,90/mês - Até 10 Fazendas + API)</option>
+          </select>
+        </div>
+        <button type="submit" class="btn-primary auth-submit-btn">
+          <span>Criar Minha Conta</span>
+          <span class="btn-arrow">➔</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================================================================= -->
+  <!-- 🌾 MODAL PARA CADASTRAR NOVA FAZENDA                              -->
+  <!-- Aberto ao clicar no botão '+' da barra lateral                    -->
+  <!-- ================================================================= -->
+  <div class="modal-overlay" id="farmModalOverlay" style="display: none;">
+    <div class="modal-card">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <h3 style="font-size: 18px; font-weight: 700; color: #fff;">Cadastrar Nova Propriedade</h3>
+        <button onclick="closeFarmModal()"
+          style="background: none; border: none; color: var(--text-muted); font-size: 20px; cursor: pointer;">✕</button>
+      </div>
+
+      <form onsubmit="handleCreateFarm(event)">
+        <div class="form-group">
+          <label>Nome da Propriedade / Talhão</label>
+          <input type="text" id="newFarmName" placeholder="Ex: Fazenda Santa Rita - Pivô 02" required>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+          <div class="form-group">
+            <label>Latitude</label>
+            <input type="number" step="any" id="newFarmLat" placeholder="-15.9862" required>
+          </div>
+          <div class="form-group">
+            <label>Longitude</label>
+            <input type="number" step="any" id="newFarmLon" placeholder="-47.4326" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Cultura Agrícola</label>
+          <input type="text" id="newFarmCrop" placeholder="Ex: Soja, Milho, Café, Algodão" value="Soja">
+        </div>
+        <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px;">
+          <button type="button" onclick="closeFarmModal()" class="btn-secondary">Cancelar</button>
+          <button type="submit" class="btn-primary">Salvar Propriedade</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================================================================= -->
+  <!-- 💳 MODAL DE UPGRADE E VITRINE DE PLANOS COM CHECKOUT PIX           -->
+  <!-- ================================================================= -->
+  <div class="modal-overlay" id="billingModalOverlay" style="display: none;">
+    <div class="modal-card modal-card-billing">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <div>
+          <h3 style="font-size: 22px; font-weight: 700; color: #fff;">Planos AgroClima 2.0</h3>
+          <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px;">Escolha o plano ideal para a escala da sua operação agrícola</p>
+        </div>
+        <button onclick="closeBillingModal()"
+          style="background: none; border: none; color: var(--text-muted); font-size: 24px; cursor: pointer;">✕</button>
+      </div>
+
+      <!-- Grid de Planos Comerciais -->
+      <div class="pricing-grid" id="pricingGrid"></div>
+
+      <!-- Painel de Checkout Pix Ativo -->
+      <div id="checkoutPixPanel" style="display: none; margin-top: 25px; padding: 20px; border-radius: 12px; background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.3);">
+        <h4 style="font-size: 16px; color: #a7f3d0; margin-bottom: 8px;">🔑 Pagamento Instantâneo via Pix</h4>
+        <p id="checkoutInstructions" style="font-size: 13px; color: var(--text-muted); margin-bottom: 15px;"></p>
+        
+        <div id="pixQrCodeContainer" style="display: none; text-align: center; margin-bottom: 15px;">
+          <img id="pixQrCodeImg" src="" alt="QR Code Pix Mercado Pago" style="width: 180px; height: 180px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2); background: #fff; padding: 6px;">
+          <p style="font-size: 11px; color: var(--text-muted); margin-top: 6px;">Abra o app do seu banco e aponte a câmera para escanear</p>
+        </div>
+
+        <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+          <input type="text" id="pixCodeInput" readonly style="flex: 1; padding: 10px 14px; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; color: #fff; font-family: monospace; font-size: 12px;">
+          <button type="button" onclick="copyPixCode()" class="btn-primary" style="white-space: nowrap;">📋 Copiar Pix</button>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 10px;">
+          <button type="button" onclick="closeBillingModal()" class="btn-secondary">Pagar Depois</button>
+          <button type="button" id="btnSimulatePixPayment" onclick="simulateConfirmPayment()" class="btn-primary" style="background: linear-gradient(135deg, #10b981, #059669);">
+            ⚡ Confirmar Pagamento Pix
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================================= -->
+  <!-- 📱 NAVBAR MOBILE (Visível apenas em telas menores)                -->
+  <!-- ================================================================= -->
+  <header class="mobile-navbar">
+    <div class="mobile-brand">
+      <img src="/static/imagens/agroclima_hexagon_logo.jpg" alt="Logo" class="mobile-logo-img">
+      <span class="mobile-brand-title">AgroClima</span>
+    </div>
+    <div class="mobile-nav-actions">
+      <button class="mobile-menu-toggle" id="mobileMenuToggle" onclick="toggleSidebar()" aria-label="Abrir Menu">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+    </div>
+  </header>
+
+  <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="toggleSidebar(false)"></div>
+
+  <!-- ================================================================= -->
+  <!-- 🖥️ LAYOUT PRINCIPAL DA APLICAÇÃO SAAS                             -->
+  <!-- ================================================================= -->
+  <div class="app-container">
+
+    <!-- =============================================================== -->
+    <!-- 📍 BARRA LATERAL (SIDEBAR HOLOGRÁFICA COM DEEP GLASSMORPHISM)     -->
+    <!-- =============================================================== -->
+    <aside class="sidebar" id="mainSidebar">
+      <!-- Marca Hexagonal e Badge de Plano Chanfrado Dourado/Esmeralda -->
+      <div class="brand">
+        <div class="brand-hexagon-wrapper">
+          <img src="/static/imagens/agroclima_hexagon_logo.jpg" alt="AgroClima Logo" class="brand-hexagon-img">
+        </div>
+        <div class="brand-meta">
+          <div class="brand-name">AgroClima <span class="brand-ver">2.0</span></div>
+          <div class="pro-plan-badge" id="userPlanBadge" onclick="openBillingModal()" style="cursor: pointer;" title="Clique para gerenciar ou fazer upgrade do seu plano">
+            <span class="pro-badge-gem">🌱</span>
+            <span class="pro-badge-text">PRO PLAN</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Menu de Navegação Holográfico -->
+      <nav class="sidebar-nav">
+        <a href="#dashboard" class="nav-item active" id="navDashboard" onclick="navigateSection('dashboard', event)">
+          <span class="nav-icon">📊</span>
+          <span class="nav-label">Dashboard</span>
+        </a>
+        <a href="#pricing" class="nav-item" id="navPricing" onclick="openBillingModal(); event.preventDefault();">
+          <span class="nav-icon">💎</span>
+          <span class="nav-label">Planos & Upgrade</span>
+        </a>
+        <a href="#properties" class="nav-item" id="navProperties" onclick="navigateSection('properties', event)">
+          <span class="nav-icon">🌾</span>
+          <span class="nav-label">Properties</span>
+          <span class="nav-counter" id="navFarmCounter">0</span>
+        </a>
+        <a href="#datascience" class="nav-item" id="navDataScience" onclick="navigateSection('datascience', event)">
+          <span class="nav-icon">🛰️</span>
+          <span class="nav-label">Data Science</span>
+        </a>
+        <a href="#alerts-history" class="nav-item" id="navAlertsHistory" onclick="navigateSection('alerts-history', event)">
+          <span class="nav-icon">🚨</span>
+          <span class="nav-label">Alert History</span>
+          <span class="nav-counter" id="navAlertsCounter" style="display: none; background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.4);">0</span>
+        </a>
+        <a href="#reports" class="nav-item" id="navReports" onclick="navigateSection('reports', event)">
+          <span class="nav-icon">📄</span>
+          <span class="nav-label">Reports</span>
+        </a>
+        <a href="#settings" class="nav-item" id="navSettings" onclick="navigateSection('settings', event)">
+          <span class="nav-icon">⚙️</span>
+          <span class="nav-label">Settings</span>
+        </a>
+      </nav>
+
+      <!-- Card do Perfil Logado com Botão de Logout -->
+      <div class="user-card" id="userProfileCard">
+        <div class="user-avatar-hex">👨‍🌾</div>
+        <div class="user-info-col">
+          <div class="user-name" id="userNameDisplay">Carregando...</div>
+          <div class="user-quota" id="userFarmsQuota">0 / 5 propriedades</div>
+        </div>
+        <button onclick="handleLogout()" class="btn-logout" title="Encerrar Sessão">🚪</button>
+      </div>
+
+      <!-- Seção de Propriedades Rurais Cadastradas pelo Usuário -->
+      <div class="farm-section">
+        <div class="farm-section-header">
+          <span class="section-label">Farm Property List</span>
+          <button onclick="openFarmModal()" class="btn-add-farm" title="Cadastrar nova fazenda">
+            <span>+</span>
+          </button>
+        </div>
+
+        <!-- 🔗 CONEXÃO DOM: id="farmList" (Cards enriquecidos com satélite, umidade e alertas) -->
+        <div class="farm-list" id="farmList"></div>
+      </div>
+
+      <!-- Rodapé da barra lateral com informações de sistema -->
+      <div class="sidebar-footer">
+        <div class="rpa-status-row">
+          <span class="rpa-indicator-dot"></span>
+          <span><strong>RPA Satellite:</strong> Online</span>
+        </div>
+        <div class="footer-copy">Open-Meteo &copy; 2026 &bull; High Precision</div>
+      </div>
+    </aside>
+
+    <!-- =============================================================== -->
+    <!-- 📊 ÁREA PRINCIPAL (DASHBOARD CLIMÁTICO)                          -->
+    <!-- =============================================================== -->
+    <main class="main-content">
+
+      <!-- Topbar: Título da Fazenda Ativa e Ações Rápidas -->
+      <header class="topbar">
+        <div class="topbar-info">
+          <div class="topbar-title-row">
+            <h1 class="page-title" id="displayFarmName">Fazenda Modelo</h1>
+            <span class="live-pulse-badge">LIVE METEO</span>
+          </div>
+          <p class="page-subtitle" id="displayCoordsAndDate">Carregando coordenadas e dados agroclimáticos...</p>
+        </div>
+        <div class="actions">
+          <button class="btn-delete-farm" id="btnDeleteFarm" onclick="handleDeleteCurrentFarm()"
+            title="Excluir propriedade ativa">
+            🗑️ Excluir Fazenda
+          </button>
+          <button class="btn-refresh" id="btnRefresh">
+            <span class="refresh-spin">🔄</span>
+            <span>Atualizar Previsão</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- =============================================================== -->
+      <!-- 🎛️ SEÇÃO DE DESTAQUE OPERACIONAL (CLIMA ATUAL + VELOCÍMETRO GAUGE) -->
+      <!-- =============================================================== -->
+      <section class="operations-hero-card">
+        <!-- Coluna Esquerda: Tempo & Condições ao Vivo -->
+        <div class="weather-clock-panel">
+          <div class="weather-clock-header">
+            <span class="clock-icon">🕒</span>
+            <span class="clock-display" id="clockDisplay">14:00 &bull; Horário de Campo</span>
+          </div>
+          <div class="weather-condition-hero">
+            <div class="weather-hero-icon-wrapper" id="weatherHeroIconWrapper">
+              <span class="weather-hero-icon" id="weatherHeroIcon">☀️</span>
+            </div>
+            <div class="weather-hero-temp-col">
+              <div class="weather-hero-temp" id="weatherHeroTemp">--°C</div>
+              <div class="weather-hero-desc" id="weatherHeroDesc">Condições em Tempo Real</div>
+            </div>
+          </div>
+          <!-- Barra de Ícones Climáticos Iluminados e Interativos -->
+          <div class="weather-icon-strip">
+            <button type="button" class="strip-item active" id="stripItemRadiation" onclick="switchWeatherMode('radiation')" title="Sol / Radiação Solar">
+              <span class="strip-glyph">☀️</span>
+              <span>Radiação</span>
+            </button>
+            <button type="button" class="strip-item" id="stripItemCoverage" onclick="switchWeatherMode('coverage')" title="Nuvens / Cobertura de Nuvens">
+              <span class="strip-glyph">⛅</span>
+              <span>Cobertura</span>
+            </button>
+            <button type="button" class="strip-item" id="stripItemRain" onclick="switchWeatherMode('rain')" title="Precipitação / Chuva">
+              <span class="strip-glyph">🌧️</span>
+              <span>Chuva</span>
+            </button>
+            <button type="button" class="strip-item" id="stripItemHumidity" onclick="switchWeatherMode('humidity')" title="Umidade Relativa">
+              <span class="strip-glyph">💧</span>
+              <span>Umidade</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Coluna Direita: Velocímetro de Vento & Risco de Deriva -->
+        <div class="wind-gauge-panel">
+          <div class="gauge-header-row">
+            <span class="gauge-card-title">Monitor de Deriva & Vento</span>
+            <!-- Alerta em Cápsula Âmbar Néon -->
+            <div class="spray-drift-capsule" id="sprayDriftCapsule">
+              <span class="drift-dot"></span>
+              <span id="sprayDriftText">ANALISANDO DERIVA</span>
+            </div>
+          </div>
+
+          <!-- Gauge Futurista Analógico / Digital -->
+          <div class="gauge-container">
+            <svg class="gauge-svg" viewBox="0 0 240 200">
+              <defs>
+                <linearGradient id="gaugeGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#10b981" />
+                  <stop offset="50%" stop-color="#f59e0b" />
+                  <stop offset="100%" stop-color="#ef4444" />
+                </linearGradient>
+                <filter id="needleGlow" x="-50%" y="-50%" width="200%" height="200%">
+                  <feGaussianBlur stdDeviation="3" result="blur" />
+                  <feMerge>
+                    <feMergeNode in="blur" />
+                    <feMergeNode in="SourceGraphic" />
+                  </feMerge>
+                </filter>
+              </defs>
+              <!-- Arco de fundo -->
+              <path class="gauge-arc-bg" d="M 66.97 163.03 A 75 75 0 1 1 173.03 163.03" />
+              <!-- Arco colorido preenchido dinamicamente -->
+              <path class="gauge-arc-fill" id="gaugeArcFill" d="M 66.97 163.03 A 75 75 0 1 1 173.03 163.03" />
+              <!-- Ticks / Marcadores de escala -->
+              <g class="gauge-ticks">
+                <text x="60" y="180" class="tick-label">0</text>
+                <text x="50" y="115" class="tick-label">10</text>
+                <text x="120" y="45" class="tick-label">20</text>
+                <text x="190" y="115" class="tick-label">30</text>
+                <text x="180" y="180" class="tick-label">40+</text>
+              </g>
+              <!-- Ponteiro Analógico Futurista -->
+              <g class="gauge-needle-group" id="gaugeNeedleGroup" style="transform: rotate(0deg); transform-origin: 120px 110px;">
+                <line x1="120" y1="110" x2="120" y2="45" class="gauge-needle-line" filter="url(#needleGlow)" />
+                <circle cx="120" cy="110" r="7" class="gauge-needle-hub" />
+                <circle cx="120" cy="110" r="3" class="gauge-needle-inner" />
+              </g>
+            </svg>
+            <div class="gauge-digital-readout">
+              <span class="gauge-digital-val" id="gaugeDigitalVal">--</span>
+              <span class="gauge-digital-unit">km/h</span>
+            </div>
+          </div>
+          <div class="gauge-footer-hint" id="gaugeFooterHint">
+            Recomendado para pulverização: &lt; 15 km/h
+          </div>
+        </div>
+      </section>
+
+      <!-- =============================================================== -->
+      <!-- 🎛️ GRADE DE CARDS (4 INDICADORES OPERACIONAIS DO DIA DE HOJE)   -->
+      <!-- =============================================================== -->
+      <section class="metrics-grid">
+        <!-- CARD 1: Classificação Geral de Risco -->
+        <div class="card metric-card">
+          <div class="metric-header">
+            <span>Classificação do Dia</span>
+            <span class="metric-icon">🚦</span>
+          </div>
+          <div class="metric-value">
+            <span class="status-badge info" id="generalStatusBadge">Normal</span>
+          </div>
+          <div class="metric-sub" id="generalStatusSub">Condições operacionais favoráveis</div>
+        </div>
+
+        <!-- CARD 2: Janela de Pulverização -->
+        <div class="card metric-card">
+          <div class="metric-header">
+            <span>Vento Máx. Hoje</span>
+            <span class="metric-icon">💨</span>
+          </div>
+          <div class="metric-value" id="todayWindValue">-- km/h</div>
+          <div class="metric-sub" id="sprayStatusSub">Janela de Pulverização</div>
+        </div>
+
+        <!-- CARD 3: Precipitação e Trafegabilidade do Solo -->
+        <div class="card metric-card">
+          <div class="metric-header">
+            <span>Chuva Prevista (Hoje)</span>
+            <span class="metric-icon">🌧️</span>
+          </div>
+          <div class="metric-value" id="todayRainValue">-- mm</div>
+          <div class="metric-sub" id="soilStatusSub">Trafegabilidade de máquinas</div>
+        </div>
+
+        <!-- CARD 4: Faixa Térmica -->
+        <div class="card metric-card">
+          <div class="metric-header">
+            <span>Temperatura (Min / Máx)</span>
+            <span class="metric-icon">🌡️</span>
+          </div>
+          <div class="metric-value" id="todayTempValue">--°C / --°C</div>
+          <div class="metric-sub">Faixa térmica das últimas 24h</div>
+        </div>
+      </section>
+
+      <!-- =============================================================== -->
+      <!-- ⚠️ AVISOS OPERACIONAIS AO GERENTE DE CAMPO & HISTÓRICO           -->
+      <!-- =============================================================== -->
+      <section class="alerts-section" id="alertsSectionWrapper">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+          <div class="section-label" style="margin-bottom: 0;">Avisos Operacionais ao Gerente de Campo</div>
+          <div style="display: flex; gap: 8px;">
+            <button class="btn-secondary" id="btnToggleAlertHistory" onclick="toggleAlertsHistoryView()" style="font-size: 12px; padding: 6px 12px; display: inline-flex; align-items: center; gap: 6px;">
+              <span>📜</span> <span id="btnToggleAlertHistoryText">Ver Histórico Corporativo</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Alertas de Hoje em Tempo Real -->
+        <div class="alerts-container" id="alertsContainer"></div>
+
+        <!-- Painel Expansível de Histórico de Alertas Persistido no Banco de Dados -->
+        <div id="alertsHistoryPanel" style="display: none; margin-top: 16px; background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px; padding: 16px; backdrop-filter: blur(12px);">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 10px;">
+            <div>
+              <h4 style="font-size: 14px; font-weight: 700; color: #f1f5f9; display: flex; align-items: center; gap: 6px;">
+                <span>🛡️</span> Registro Histórico e Auditoria de Alertas (PostgreSQL)
+              </h4>
+              <p style="font-size: 12px; color: #94a3b8; margin-top: 2px;">
+                Rastreabilidade de todas as condições severas detectadas para as suas fazendas.
+              </p>
+            </div>
+            <button onclick="loadAlertsHistory()" class="btn-secondary" style="font-size: 11px; padding: 4px 10px;" title="Atualizar Histórico">
+              🔄 Atualizar
+            </button>
+          </div>
+
+          <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; font-size: 13px; text-align: left;" id="alertsHistoryTable">
+              <thead>
+                <tr style="border-bottom: 1px solid rgba(255, 255, 255, 0.1); color: #94a3b8; font-size: 11px; text-transform: uppercase;">
+                  <th style="padding: 10px 8px;">Data Prevista</th>
+                  <th style="padding: 10px 8px;">Propriedade</th>
+                  <th style="padding: 10px 8px;">Severidade</th>
+                  <th style="padding: 10px 8px;">Diagnóstico & Riscos</th>
+                  <th style="padding: 10px 8px;">Canais</th>
+                  <th style="padding: 10px 8px;">Registro em</th>
+                </tr>
+              </thead>
+              <tbody id="alertsHistoryTableBody">
+                <tr>
+                  <td colspan="6" style="padding: 20px; text-align: center; color: #94a3b8;">
+                    Carregando histórico do banco de dados...
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- =============================================================== -->
+      <!-- 📈 GRÁFICOS CLIMÁTICOS INTERATIVOS & MAPA PREDITIVO GIS         -->
+      <!-- =============================================================== -->
+      <section class="charts-and-map-grid">
+        <!-- Gráfico 1: Curva de Temperaturas Mínima e Máxima -->
+        <div class="card chart-card">
+          <div class="metric-header">
+            <span style="font-size: 15px; font-weight: 600;">Previsão de Temperatura (°C)</span>
+            <span class="metric-icon">📈</span>
+          </div>
+          <div class="chart-wrapper">
+            <canvas id="tempChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Gráfico 2: Volume de Chuva e Probabilidade -->
+        <div class="card chart-card">
+          <div class="metric-header">
+            <span style="font-size: 15px; font-weight: 600;">Volume de Chuva & Probabilidade</span>
+            <span class="metric-icon">💧</span>
+          </div>
+          <div class="chart-wrapper">
+            <canvas id="rainChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Card 3: Mapa Preditivo de Satélite / Talhão (GIS) -->
+        <div class="card chart-card map-gis-card">
+          <div class="metric-header">
+            <span style="font-size: 15px; font-weight: 600;">Monitoramento de Vigor & Satélite (NDVI)</span>
+            <span class="metric-icon">🛰️</span>
+          </div>
+          <div class="gis-map-wrapper">
+            <img src="/static/imagens/predictive_heatmap.jpg" alt="NDVI Heatmap Prediction" class="gis-map-img">
+            <div class="gis-map-overlay">
+              <span class="gis-badge">Talhão Ativo &bull; Alta Resolução Sentinel</span>
+              <span class="gis-status-dot">Vigor 0.78 Ótimo</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =============================================================== -->
+      <!-- 📅 CARDS DA PREVISÃO DOS PRÓXIMOS 3 DIAS                       -->
+      <!-- =============================================================== -->
+      <section>
+        <div class="section-label">Boletim Meteorológico dos Próximos 3 Dias</div>
+        <div class="forecast-cards" id="forecastDaysGrid"></div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ================================================================= -->
+  <!-- 🛰️ MODAL HOLOGRÁFICO DE MÓDULOS (Data Science, Reports, Settings)  -->
+  <!-- ================================================================= -->
+  <div class="modal-overlay" id="featureModalOverlay" style="display: none;">
+    <div class="modal-card feature-modal-card">
+      <div class="feature-modal-header">
+        <div class="feature-modal-title-row">
+          <span class="feature-modal-icon" id="featureModalIcon">🛰️</span>
+          <div>
+            <h3 class="feature-modal-title" id="featureModalTitle">Módulo</h3>
+            <span class="feature-modal-badge" id="featureModalBadge">PRO FEATURE</span>
+          </div>
+        </div>
+        <button onclick="closeFeatureModal()" class="btn-close-modal" title="Fechar">✕</button>
+      </div>
+
+      <div class="feature-modal-body" id="featureModalBody">
+        <!-- Conteúdo inserido dinamicamente pelo app.js -->
+      </div>
+
+      <div class="feature-modal-footer">
+        <button type="button" onclick="closeFeatureModal()" class="btn-primary" style="width: 100%;">Entendido ➔</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Flutuante -->
+  <div class="toast-notification" id="toastNotification">
+    <span class="toast-icon" id="toastIcon">💡</span>
+    <span class="toast-message" id="toastMessage">Ação realizada com sucesso</span>
+  </div>
+
+  <!-- Carregamento do Script de Controle JavaScript da Aplicação com cache-buster v=2.5 -->
+  <script src="/static/app.js?v=2.5"></script>
+</body>
+
+</html>

@@ -1,0 +1,13 @@
+Task Checklist - AgroClima 2.0 Feature Verification
+ 1. Navigate to http://127.0.0.1:8000/ and verify login state / log in if needed.
+ 2. Test operational strip items:
+    Cobertura (stripItemCoverage) -> hero: 78% / Cobertura de Nuvens, Toast verified
+    Chuva (stripItemRain) -> hero: 3.5 mm / Precipitação Acumulada, Toast verified
+    Umidade (stripItemHumidity) -> hero: 62% / Umidade Relativa, Toast verified
+    Radiação (stripItemRadiation) -> hero: 28.1°C / Radiação Solar, Toast verified
+ 3. Test sidebar navigation items & modals:
+    navProperties -> smoothly scrolls/focuses Farm Property List + Toast verified
+    navDataScience -> modal opens with GIS details -> Entendido closes modal
+    navReports -> modal opens -> Laudo Operacional PDF button triggers toast -> Entendido closes modal
+    navSettings -> modal opens -> Salvar Preferências saves settings & triggers toast
+ 4. Take final screenshot of dashboard and summarize results.

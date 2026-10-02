@@ -1,0 +1,121 @@
+# ==============================================================================
+# 🚜 DOCKER COMPOSE - ORQUESTRADOR DE CONTAINERS DO AGROCLIMA 2.0
+# ==============================================================================
+# 💡 O QUE É O DOCKER COMPOSE? (EXPLICAÇÃO PARA LEIGOS)
+# Imagine que você precisa montar uma fazenda tecnológica:
+# - Você precisa de um Silo Seguro para guardar os dados (o Banco PostgreSQL).
+# - E precisa de uma Sala de Comando / Escritório (a Aplicação Web FastAPI).
+#
+# Em vez de você ligar cada máquina separadamente no terminal, o Docker Compose
+# funciona como o "Gerente Geral": com um único comando (docker compose up), ele:
+# 1. Liga o Banco de Dados.
+# 2. Espera o banco ficar 100% pronto e saudável.
+# 3. Liga a Aplicação Web já conectada ao banco.
+# 4. Cria uma rede invisível segura para eles conversarem entre si.
+# ==============================================================================
+
+# services = A lista de "máquinas / funcionários virtuais" que vão rodar juntos
+services:
+
+  # ----------------------------------------------------------------------------
+  # 🐘 1. SERVIÇO: db (O BANCO DE DADOS POSTGRESQL)
+  # ----------------------------------------------------------------------------
+  # Este container cuida exclusivamente de guardar com segurança todas as fazendas,
+  # usuários, senhas criptografadas, faturas Pix e histórico de alertas.
+  db:
+    # image: A imagem pronta oficial do PostgreSQL versão 16 no Linux Alpine (ultra leve)
+    image: postgres:16-alpine
+
+    # container_name: O nome fácil que você vê quando digita 'docker ps' no terminal
+    container_name: agroclima_postgres
+
+    # restart: always -> Se o computador reiniciar ou a luz cair, o Docker religa o banco sozinho
+    restart: always
+
+    # environment: Variáveis de configuração passadas para o PostgreSQL na hora em que ele nasce
+    environment:
+      POSTGRES_DB: agroclima_prod                     # Nome do banco principal inicial de Produção
+      POSTGRES_USER: agro_admin                       # Nome do superusuário administrador do banco
+      POSTGRES_PASSWORD: agro_secure_password_2026!  # Senha forte de acesso ao banco
+
+    # volumes: Pastas compartilhadas entre o seu computador físico e o container virtual
+    volumes:
+      # postgres_data: Um "pen drive virtual persistente". Se você desligar ou apagar o container,
+      # os dados das fazendas e usuários NUNCA somem, pois ficam salvos neste volume.
+      - postgres_data:/var/lib/postgresql/data
+
+      # Scripts SQL de inicialização automática:
+      # O PostgreSQL executa todo arquivo colocado na pasta '/docker-entrypoint-initdb.d/' na primeira vez:
+      - ./init-db.sql:/docker-entrypoint-initdb.d/01-init-db.sql:ro
+      - ./database_schema_template.sql:/docker-entrypoint-initdb.d/database_schema_template.sql:ro
+
+    # ports: "PortaExternaNoSeuWindows:PortaInternaDoContainer"
+    # Permite que ferramentas no seu computador (como o DBeaver) conectem em localhost:5432
+    ports:
+      - "5432:5432"
+
+    # healthcheck: O "exame de saúde" automático do banco.
+    # O Docker fica testando a cada 10 segundos se o banco já consegue responder chamadas.
+    # Isso evita que o site tente carregar antes do banco estar acordado!
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U agro_admin -d agroclima_prod" ]
+      interval: 10s   # Checa a cada 10 segundos
+      timeout: 5s     # Espera até 5 segundos por resposta
+      retries: 5      # Tenta 5 vezes antes de declarar problema
+
+
+  # ----------------------------------------------------------------------------
+  # 🌾 2. SERVIÇO: web (A APLICAÇÃO SAAS AGROCLIMA)
+  # ----------------------------------------------------------------------------
+  # Este container roda o código Python (FastAPI), consulta os satélites da Open-Meteo,
+  # processa as regras de negócio agronômicas e entrega as telas para o navegador.
+  web:
+    # build: Em vez de baixar uma imagem pronta da internet, ele lê o seu arquivo 'Dockerfile'
+    # local e compila o seu próprio código com Python 3.11 e as bibliotecas do projeto.
+    build:
+      context: .           # Usa a pasta atual do projeto
+      dockerfile: Dockerfile
+
+    # container_name: Nome do container da aplicação no Docker
+    container_name: agroclima_app
+
+    # restart: always -> Mantém o servidor 24 horas no ar
+    restart: always
+
+    # depends_on: Regra de ouro da orquestração:
+    # A aplicação NÃO pode ligar antes do banco estar 100% "healthy" (saudável e pronto).
+    # Isso elimina aquele erro clássico de "Connection refused".
+    depends_on:
+      db:
+        condition: service_healthy
+
+    # environment: Variáveis de configuração que o seu código Python lê através de os.getenv()
+    environment:
+      ENVIRONMENT: production # Avisa ao sistema que estamos no perfil oficial de produção
+      # DATABASE_URL: Como a aplicação conversa com o banco.
+      # Note que usamos '@db:5432', onde 'db' é o nome do container do banco na rede interna do Docker!
+      DATABASE_URL: postgresql://agro_admin:agro_secure_password_2026!@db:5432/agroclima_prod
+      SECRET_KEY: change-me-in-production-vault-key-32-chars # Chave que assina os crachás de login (JWT)
+      PORT: 8000              # Porta que o Uvicorn vai escutar
+      DRY_RUN: "true"         # Modo seguro: simula o envio de mensagens sem gastar créditos reais
+      MERCADOPAGO_ACCESS_TOKEN: ${MERCADOPAGO_ACCESS_TOKEN:-} # Chave para o Pix (se houver)
+
+    # ports: "8000:8000"
+    # Abre a porta no seu navegador. É por isso que você digita: http://localhost:8000
+    ports:
+      - "8000:8000"
+
+    # volumes: Espelha a pasta de logs para fora do container.
+    # Se você quiser ler os registros de auditoria no seu Windows, basta abrir a pasta './logs'.
+    volumes:
+      - ./logs:/app/logs
+
+
+# ------------------------------------------------------------------------------
+# 💾 VOLUMES PERSISTENTES
+# ------------------------------------------------------------------------------
+# Aqui declaramos o disco rígido virtual gerenciado pelo Docker engine.
+# Mesmo que você recrie os containers com nova versão de código, os dados não somem.
+volumes:
+  postgres_data:
+    driver: local
